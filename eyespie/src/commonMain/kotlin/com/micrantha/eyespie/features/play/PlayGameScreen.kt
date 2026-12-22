@@ -1,5 +1,6 @@
 package com.micrantha.eyespie.features.play
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,12 +17,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -83,7 +87,7 @@ fun PlayGameScreen(
         busy = state.busy,
         recoveryMessage = playCameraPermissionMessage(),
         backLabel = "Back to game",
-        captureButton = { capture ->
+        captureButton = { capture, enabled, capturing ->
             if (!state.completed && !state.matched) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -92,28 +96,39 @@ fun PlayGameScreen(
                 ) {
                     FilledIconButton(
                         onClick = capture,
-                        enabled = !state.busy,
+                        enabled = enabled,
                         modifier = Modifier
                             .size(72.dp)
                             .semantics {
                                 contentDescription = if (state.busy) "Checking object" else "Check this object"
                             },
                     ) {
-                        if (state.busy) {
+                        if (state.busy || capturing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(26.dp),
                                 strokeWidth = 3.dp,
+                                color = LocalContentColor.current,
                             )
                         } else {
                             Box(
                                 modifier = Modifier
                                     .size(30.dp)
-                                    .border(3.dp, MaterialTheme.colorScheme.onPrimary, CircleShape),
+                                    .border(3.dp, LocalContentColor.current, CircleShape),
                             )
                         }
                     }
                     Text(
-                        if (state.busy) "Checking…" else "Check this object",
+                        when {
+                            state.busy -> "Checking…"
+                            capturing -> "Capturing…"
+                            else -> "Check this object"
+                        },
+                        modifier = if (capturing) {
+                            Modifier
+                                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+                                .padding(horizontal = 8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                        } else Modifier,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +35,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.micrantha.eyespie.imaging.CameraAvailability
@@ -75,7 +79,7 @@ fun AuthoringCaptureLayout(
             backLabel = backLabel,
             modifier = modifier,
             edgeToEdgeControls = true,
-            captureButton = { capture ->
+            captureButton = { capture, enabled, capturing ->
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,19 +87,33 @@ fun AuthoringCaptureLayout(
                 ) {
                     FilledIconButton(
                         onClick = capture,
-                        enabled = !busy,
+                        enabled = enabled,
                         modifier = Modifier
                             .size(72.dp)
                             .semantics { contentDescription = captureLabel },
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .border(3.dp, MaterialTheme.colorScheme.onPrimary, CircleShape),
-                        )
+                        if (capturing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(26.dp),
+                                strokeWidth = 3.dp,
+                                color = LocalContentColor.current,
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .border(3.dp, LocalContentColor.current, CircleShape),
+                            )
+                        }
                     }
                     Text(
-                        captureLabel,
+                        if (capturing) "Capturing…" else captureLabel,
+                        modifier = if (capturing) {
+                            Modifier
+                                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+                                .padding(horizontal = 8.dp)
+                                .semantics { liveRegion = LiveRegionMode.Polite }
+                        } else Modifier,
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

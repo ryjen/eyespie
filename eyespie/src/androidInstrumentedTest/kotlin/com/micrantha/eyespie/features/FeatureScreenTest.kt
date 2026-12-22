@@ -3,6 +3,7 @@ package com.micrantha.eyespie.features
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -205,6 +206,7 @@ class FeatureScreenTest {
 
         val shutter = compose.onNodeWithContentDescription("Capture target")
         shutter.performScrollTo().performClick()
+        compose.onNodeWithText("Capturing…").assertIsDisplayed()
         shutter.assertIsNotEnabled()
         compose.runOnIdle {
             assertEquals(1, captureCount)
@@ -212,7 +214,9 @@ class FeatureScreenTest {
             finishCapture!!.invoke(CapturedImage.fromEncoded(byteArrayOf(1)))
         }
         compose.onNodeWithText("Retake target").performScrollTo().performClick()
-        compose.onNodeWithContentDescription("Capture target").assertIsEnabled()
+        compose.onNodeWithText("Capturing…").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Capture target").assertIsEnabled().performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(2, captureCount) }
     }
 
     @Test

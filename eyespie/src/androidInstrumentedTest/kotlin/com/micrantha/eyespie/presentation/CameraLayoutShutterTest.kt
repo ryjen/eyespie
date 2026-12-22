@@ -5,6 +5,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,6 +24,7 @@ class CameraLayoutShutterTest {
     @Test
     fun shutterAcknowledgesTapBlocksDuplicatesAndResetsAfterCapture() {
         var captureCount = 0
+        var requestCapture: (() -> Unit)? = null
         var finishCapture: ((CapturedImage) -> Unit)? = null
 
         compose.setContent {
@@ -42,8 +44,10 @@ class CameraLayoutShutterTest {
                         onAvailabilityChanged = {},
                         busy = false,
                         recoveryMessage = "Camera unavailable",
-                        captureButton = { capture ->
-                            Button(onClick = capture) { Text("Test shutter") }
+                        captureButton = { capture, enabled, capturing ->
+                            requestCapture = capture
+                            Button(onClick = capture, enabled = enabled) { Text("Test shutter") }
+                            if (capturing) Text("Capturing…")
                         },
                     )
                 }
@@ -52,8 +56,11 @@ class CameraLayoutShutterTest {
 
         compose.onNodeWithText("Test shutter").performClick()
         compose.onNodeWithText("Capturing…").assertIsDisplayed()
-        compose.onNodeWithText("Test shutter").performClick()
-        compose.runOnIdle { assertEquals(1, captureCount) }
+        compose.onNodeWithText("Test shutter").assertIsNotEnabled()
+        compose.runOnIdle {
+            requestCapture!!.invoke()
+            assertEquals(1, captureCount)
+        }
 
         compose.runOnIdle {
             finishCapture!!.invoke(CapturedImage.fromEncoded(byteArrayOf(1)))

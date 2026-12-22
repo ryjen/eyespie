@@ -75,7 +75,9 @@ class PlayGameProgressScreenTest {
             assertEquals(1, captureCount)
             finishCapture!!.invoke(CapturedImage.fromEncoded(byteArrayOf(1)))
         }
-        shutter.assertIsEnabled()
+        compose.onNodeWithText("Capturing…").assertDoesNotExist()
+        shutter.assertIsEnabled().performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(2, captureCount) }
     }
 
     @Test
