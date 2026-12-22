@@ -3,6 +3,7 @@ package com.micrantha.eyespie.features
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -176,6 +177,42 @@ class FeatureScreenTest {
         }
 
         compose.onNodeWithContentDescription("Back to field desk").assertIsNotEnabled()
+    }
+
+    @Test
+    fun create_screen_disables_shutter_while_capture_is_pending() {
+        val intents = mutableListOf<CreateGameIntent>()
+        var captureCount = 0
+        var finishCapture: ((CapturedImage) -> Unit)? = null
+
+        compose.setContent {
+            EyespieTheme {
+                CompositionLocalProvider(
+                    LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, captureOverlay ->
+                        finishCapture = onCaptured
+                        Box(modifier = modifier) {
+                            captureOverlay { captureCount++ }
+                        }
+                    },
+                ) {
+                    CreateGameScreen(
+                        state = CreateGameState(),
+                        dispatch = intents::add,
+                    )
+                }
+            }
+        }
+
+        val shutter = compose.onNodeWithContentDescription("Capture target")
+        shutter.performScrollTo().performClick()
+        shutter.assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals(1, captureCount)
+            assertTrue(intents.isEmpty())
+            finishCapture!!.invoke(CapturedImage.fromEncoded(byteArrayOf(1)))
+        }
+        compose.onNodeWithText("Retake target").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Capture target").assertIsEnabled()
     }
 
     @Test
