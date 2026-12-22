@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -97,6 +98,10 @@ fun PlayGameScreen(
                     FilledIconButton(
                         onClick = capture,
                         enabled = enabled,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.surface,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                         modifier = Modifier
                             .size(72.dp)
                             .semantics {
@@ -123,12 +128,10 @@ fun PlayGameScreen(
                             capturing -> "Capturing…"
                             else -> "Check this object"
                         },
-                        modifier = if (capturing) {
-                            Modifier
-                                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
-                                .padding(horizontal = 8.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite }
-                        } else Modifier,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .then(if (capturing) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

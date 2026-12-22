@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,6 +89,10 @@ fun AuthoringCaptureLayout(
                     FilledIconButton(
                         onClick = capture,
                         enabled = enabled,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            disabledContainerColor = MaterialTheme.colorScheme.surface,
+                            disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                        ),
                         modifier = Modifier
                             .size(72.dp)
                             .semantics { contentDescription = captureLabel },
@@ -108,12 +113,10 @@ fun AuthoringCaptureLayout(
                     }
                     Text(
                         if (capturing) "Capturing…" else captureLabel,
-                        modifier = if (capturing) {
-                            Modifier
-                                .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
-                                .padding(horizontal = 8.dp)
-                                .semantics { liveRegion = LiveRegionMode.Polite }
-                        } else Modifier,
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .then(if (capturing) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                     )

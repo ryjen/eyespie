@@ -190,6 +190,14 @@ class WayfinderGoldenTest {
     }
 
     @Test
+    fun create_live_capture_dark_field() = captureCamera(
+        "create_live_capture_dark_field",
+        frameColor = Color.Black,
+    ) {
+        CreateGameScreen(state = CreateGameState(), dispatch = {})
+    }
+
+    @Test
     fun clue_authoring_review() {
         compose.setContent {
             EyespieTheme(darkTheme = false) {
@@ -281,6 +289,28 @@ class WayfinderGoldenTest {
     }
 
     @Test
+    fun play_searching_bright_field_dark_theme() = captureCamera(
+        "play_searching_bright_field_dark_theme",
+        darkTheme = true,
+        frameColor = Color.White,
+    ) {
+        PlayGameScreen(
+            state = PlayGameState(
+                gameId = GameId("stanley-park-case"),
+                thingId = ThingId("seawall-marker"),
+                content = PlayGameContent(
+                    gameName = "Stanley Park Field Case",
+                    clueText = "Find the marker beside the seawall",
+                    matched = false,
+                    bestSimilarity = null,
+                ),
+                loading = false,
+            ),
+            dispatch = {},
+        )
+    }
+
+    @Test
     fun play_clue_found() = captureCamera("play_clue_found") {
         PlayGameScreen(
             state = PlayGameState(
@@ -340,10 +370,11 @@ class WayfinderGoldenTest {
 
     private fun capture(
         name: String,
+        darkTheme: Boolean = false,
         content: @Composable () -> Unit,
     ) {
         compose.setContent {
-            EyespieTheme(darkTheme = false) {
+            EyespieTheme(darkTheme = darkTheme) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -359,13 +390,16 @@ class WayfinderGoldenTest {
 
     private fun captureCamera(
         name: String,
+        darkTheme: Boolean = false,
+        frameColor: Color = Color(0xFF66766D),
         content: @Composable () -> Unit,
     ) {
-        capture(name) {
+        capture(name, darkTheme = darkTheme) {
             CompositionLocalProvider(
                 LocalCameraCaptureSurfaceOverride provides { modifier, _, captureOverlay ->
                     StaticFieldCamera(
                         modifier = modifier,
+                        frameColor = frameColor,
                         captureOverlay = captureOverlay,
                     )
                 },
@@ -379,10 +413,11 @@ class WayfinderGoldenTest {
 private fun StaticFieldCamera(
     modifier: Modifier,
     capture: () -> Unit = {},
+    frameColor: Color = Color(0xFF66766D),
     captureOverlay: @Composable ((capture: () -> Unit) -> Unit),
 ) {
     Box(
-        modifier = modifier.background(Color(0xFF66766D)),
+        modifier = modifier.background(frameColor),
         contentAlignment = Alignment.Center,
     ) {
         Box(
