@@ -41,7 +41,7 @@ class PlayGameProgressScreenTest {
         compose.setContent {
             EyespieTheme {
                 CompositionLocalProvider(
-                    LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, captureOverlay ->
+                    LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, _, captureOverlay ->
                         finishCapture = onCaptured
                         Box(modifier = modifier) {
                             captureOverlay { captureCount++ }
@@ -113,7 +113,7 @@ class PlayGameProgressScreenTest {
 @Composable
 private fun FakeCameraCaptureSurface(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, captureOverlay ->
+        LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, _, captureOverlay ->
             Box(modifier = modifier) {
                 captureOverlay {
                     onCaptured(CapturedImage.fromEncoded(byteArrayOf(1)))

@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -38,6 +39,7 @@ import com.micrantha.eyespie.telemetry.LocalOperationalTelemetry
 internal typealias CameraCaptureSurfaceOverride = @Composable (
     modifier: Modifier,
     onCaptured: (CapturedImage) -> Unit,
+    onError: (Throwable) -> Unit,
     captureOverlay: @Composable ((capture: () -> Unit) -> Unit),
 ) -> Unit
 
@@ -63,6 +65,7 @@ fun CameraLayout(
         CameraAvailabilityDiagnosticObserver(telemetry)
     }
 
+    val currentBusy by rememberUpdatedState(busy)
     var captureInProgress by remember { mutableStateOf(false) }
     val captureCompleted: (CapturedImage) -> Unit = { image ->
         captureInProgress = false
@@ -107,7 +110,7 @@ fun CameraLayout(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         captureButton(
                             {
-                                if (!busy && !captureInProgress) {
+                                if (!currentBusy && !captureInProgress) {
                                     // Immediate feedback; native image conversion completes later.
                                     captureInProgress = true
                                     capture()
@@ -123,7 +126,7 @@ fun CameraLayout(
 
         val surfaceOverride = LocalCameraCaptureSurfaceOverride.current
         if (surfaceOverride != null) {
-            surfaceOverride(Modifier.fillMaxSize(), captureCompleted, captureOverlay)
+            surfaceOverride(Modifier.fillMaxSize(), captureCompleted, captureFailed, captureOverlay)
         } else {
             CameraCapture(
                 modifier = Modifier.fillMaxSize(),

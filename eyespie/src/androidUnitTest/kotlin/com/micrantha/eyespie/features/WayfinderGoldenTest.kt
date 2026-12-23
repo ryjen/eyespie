@@ -207,7 +207,7 @@ class WayfinderGoldenTest {
                         .background(MaterialTheme.colorScheme.background),
                 ) {
                     CompositionLocalProvider(
-                        LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, captureOverlay ->
+                        LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, _, captureOverlay ->
                             StaticFieldCamera(
                                 modifier = modifier,
                                 capture = { onCaptured(reviewCapturedImage()) },
@@ -396,7 +396,7 @@ class WayfinderGoldenTest {
     ) {
         capture(name, darkTheme = darkTheme) {
             CompositionLocalProvider(
-                LocalCameraCaptureSurfaceOverride provides { modifier, _, captureOverlay ->
+                LocalCameraCaptureSurfaceOverride provides { modifier, _, _, captureOverlay ->
                     StaticFieldCamera(
                         modifier = modifier,
                         frameColor = frameColor,
