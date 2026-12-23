@@ -99,6 +99,8 @@ fun PlayGameScreen(
                         onClick = capture,
                         enabled = enabled,
                         colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
                             disabledContainerColor = MaterialTheme.colorScheme.surface,
                             disabledContentColor = MaterialTheme.colorScheme.onSurface,
                         ),
