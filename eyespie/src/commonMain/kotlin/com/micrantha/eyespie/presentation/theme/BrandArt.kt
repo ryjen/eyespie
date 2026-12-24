@@ -2,14 +2,17 @@ package com.micrantha.eyespie.presentation.theme
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -103,7 +106,7 @@ fun OnboardingIllustration(
     modifier: Modifier = Modifier,
     height: Dp = 200.dp,
 ) {
-    Canvas(modifier = modifier.size(width = 240.dp, height = height)) {
+    Canvas(modifier = modifier.size(width = 240.dp, height = height).clip(RoundedCornerShape(22.dp))) {
         val w = size.width
         val h = size.height
         when (scene) {
@@ -135,19 +138,22 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLocalScene(w: F
         center = Offset(w * 0.80f, horizon * 0.45f),
     )
 
-    val lockX = w * 0.5f
-    val lockY = horizon + (h - horizon) * 0.45f
-    val lockWidth = w * 0.16f
-    drawRect(
-        EyespieBrandColors.Ink,
-        Offset(lockX - lockWidth / 2f, lockY),
-        Size(lockWidth, lockWidth * 0.85f),
+    drawMarker(Offset(w * 0.48f, h * 0.59f), h * 0.11f)
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawMarker(center: Offset, radius: Float) {
+    val ink = EyespieBrandColors.Ink
+    drawPath(
+        Path().apply {
+            moveTo(center.x - radius * 0.87f, center.y + radius * 0.48f)
+            lineTo(center.x + radius * 0.87f, center.y + radius * 0.48f)
+            lineTo(center.x, center.y + radius * 1.95f)
+            close()
+        },
+        ink,
     )
-    drawCircle(
-        EyespieBrandColors.Ink,
-        radius = lockWidth * 0.34f,
-        center = Offset(lockX, lockY),
-    )
+    drawCircle(ink, radius, center)
+    drawCircle(EyespieBrandColors.Field, radius * 0.46f, center)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCreateScene(w: Float, h: Float) {
@@ -164,19 +170,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawCreateScene(w: 
         Offset(center.x - lensRadius * 0.20f, center.y - lensRadius * 0.20f),
     )
 
-    val pinX = w * 0.74f
-    val pinY = h * 0.30f
-    val pinRadius = h * 0.10f
-    drawCircle(EyespieBrandColors.Iris, radius = pinRadius, center = Offset(pinX, pinY - pinRadius))
-    drawPath(
-        Path().apply {
-            moveTo(pinX - pinRadius, pinY - pinRadius)
-            lineTo(pinX + pinRadius, pinY - pinRadius)
-            lineTo(pinX, pinY + pinRadius * 1.4f)
-            close()
-        },
-        EyespieBrandColors.Iris,
-    )
+    drawMarker(Offset(w * 0.76f, h * 0.26f), h * 0.09f)
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShareScene(w: Float, h: Float) {
@@ -210,20 +204,19 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawShareScene(w: F
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawJoinScene(w: Float, h: Float) {
-    drawRect(Success.copy(alpha = 0.14f), Offset(0f, 0f), Size(w, h))
-    val documentWidth = w * 0.24f
-    val documentX = w * 0.18f
-    val documentY = h * 0.34f
-    drawRect(EyespieBrandColors.Ink, Offset(documentX, documentY), Size(documentWidth, h * 0.28f))
-
-    val phoneX = w * 0.70f
-    drawArrow(
-        Offset(documentX + documentWidth + w * 0.035f, documentY + h * 0.14f),
-        Offset(phoneX - w * 0.035f, documentY + h * 0.14f),
-        EyespieBrandColors.Iris,
-        w * 0.014f,
+    drawLocalScene(w, h)
+    val lens = Offset(w * 0.48f, h * 0.63f)
+    val radius = h * 0.25f
+    val stroke = h * 0.042f
+    drawLine(
+        EyespieBrandColors.Pupil,
+        lens + Offset(radius * 0.8f, radius * 0.6f),
+        lens + Offset(radius * 1.6f, radius * 1.16f),
+        strokeWidth = stroke * 1.65f,
+        cap = StrokeCap.Round,
     )
-    drawHandoffPhone(phoneX, h * 0.26f, w * 0.20f, h * 0.42f, EyespieBrandColors.Iris)
+    drawCircle(EyespieBrandColors.Field, radius, lens, style = Stroke(stroke * 1.7f))
+    drawCircle(EyespieBrandColors.Pupil, radius, lens, style = Stroke(stroke))
 }
 
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawHandoffPhone(
@@ -260,7 +253,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawArrow(
 ) {
     drawLine(color, from, to, strokeWidth = width, cap = StrokeCap.Round)
     val angle = kotlin.math.atan2(to.y - from.y, to.x - from.x)
-    val len = width * 3.5f
+    val len = minOf(width * 4f, (to - from).getDistance() * 0.32f)
     val left = angle + PI.toFloat() * 0.80f
     val right = angle - PI.toFloat() * 0.80f
     drawLine(

@@ -178,6 +178,30 @@ class WayfinderGoldenTest {
     }
 
     @Test
+    fun onboarding_create() = capture("onboarding_create") {
+        OnboardingScreen(
+            state = OnboardingState(page = OnboardingPage.Create),
+            dispatch = {},
+        )
+    }
+
+    @Test
+    fun onboarding_share() = capture("onboarding_share") {
+        OnboardingScreen(
+            state = OnboardingState(page = OnboardingPage.Share),
+            dispatch = {},
+        )
+    }
+
+    @Test
+    fun onboarding_join() = capture("onboarding_join") {
+        OnboardingScreen(
+            state = OnboardingState(page = OnboardingPage.Join),
+            dispatch = {},
+        )
+    }
+
+    @Test
     fun create_live_capture() = captureCamera("create_live_capture") {
         CreateGameScreen(
             state = CreateGameState(

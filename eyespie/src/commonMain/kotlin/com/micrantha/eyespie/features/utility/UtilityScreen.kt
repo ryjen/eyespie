@@ -95,11 +95,11 @@ fun UtilityScreen(
 
                     UtilitySection(eyebrow = "Data boundary", title = "Privacy & sharing") {
                         Text(
-                            "Core play is backendless and local-authoritative. Game state and progress stay on this device.",
+                            "Your games and progress stay on this device. Photos are processed here for matching.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "Target photos are processed locally into embeddings. Signed .eyespie files contain inspectable gameplay data; signatures prove integrity and provenance, not secrecy.",
+                            "A signature checks that a .eyespie file is unchanged and matches the signing key. It cannot identify a person or keep the contents private.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -120,11 +120,11 @@ fun UtilityScreen(
 
                     UtilitySection(eyebrow = "Capture permission", title = "Camera") {
                         Text(
-                            "Camera access is requested only on capture screens and remains owned by the platform camera surface.",
+                            "Enable the camera during the tour or later when you hide or find a clue. You can browse games without it.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "When permission is denied, supported capture screens offer the platform Settings recovery action. This page does not duplicate system permission controls.",
+                            "If access is off, open your device settings and allow camera access for Eyespie.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

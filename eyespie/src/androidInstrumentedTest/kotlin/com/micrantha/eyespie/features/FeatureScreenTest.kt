@@ -3,6 +3,7 @@ package com.micrantha.eyespie.features
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -38,6 +39,7 @@ import com.micrantha.eyespie.features.home.HomeIntent
 import com.micrantha.eyespie.features.home.HomeScreen
 import com.micrantha.eyespie.features.home.HomeState
 import com.micrantha.eyespie.features.onboarding.OnboardingIntent
+import com.micrantha.eyespie.features.onboarding.OnboardingReducer
 import com.micrantha.eyespie.features.onboarding.OnboardingScreen
 import com.micrantha.eyespie.features.onboarding.OnboardingState
 import com.micrantha.eyespie.features.play.PlayGameContent
@@ -216,6 +218,41 @@ class FeatureScreenTest {
         compose.onNodeWithText("Cancel").performScrollTo().performClick()
 
         assertEquals(listOf(HomeIntent.ImportPreviewCancelled), intents)
+    }
+
+    @Test
+    fun onboarding_allows_camera_deferral_back_and_completion_retry() {
+        val state = mutableStateOf(OnboardingState())
+        val intents = mutableListOf<OnboardingIntent>()
+        compose.setContent {
+            EyespieTheme {
+                OnboardingScreen(state.value) { intent ->
+                    intents.add(intent)
+                    state.value = OnboardingReducer.reduce(state.value, intent)
+                }
+            }
+        }
+
+        compose.onNodeWithText("Play locally").assertIsDisplayed()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Hide a clue").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("CAMERA ACCESS").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Play locally").assertIsDisplayed()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Send your case").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Next").performClick()
+        compose.onNodeWithText("Follow the clues").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Start playing").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Back").assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals(OnboardingIntent.Done, intents.last())
+            state.value = OnboardingReducer.reduce(state.value, OnboardingIntent.CompletionFailed)
+        }
+        compose.onNodeWithText("Your choice wasn’t saved. Try again.").assertIsDisplayed()
+        compose.onNodeWithText("Start playing").performClick()
+        compose.runOnIdle { assertEquals(2, intents.count { it == OnboardingIntent.Done }) }
     }
 
     @Test
