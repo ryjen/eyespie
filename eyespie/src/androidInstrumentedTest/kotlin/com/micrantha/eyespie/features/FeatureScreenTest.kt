@@ -162,7 +162,7 @@ class FeatureScreenTest {
         compose.onNodeWithText("Play clue", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Share game").performScrollTo().performClick()
         compose.onNodeWithText("Save game file").performScrollTo().performClick()
-        compose.onNodeWithText("Case complete").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("CASE COMPLETE").performScrollTo().assertIsDisplayed()
         assertEquals(listOf(GameDetailIntent.ShareSelected, GameDetailIntent.SaveSelected), intents)
     }
 
