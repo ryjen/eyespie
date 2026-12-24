@@ -13,6 +13,7 @@ import xml.etree.ElementTree as ET
 
 PACKAGE = "com.micrantha.eyespie.debug"
 ACTIVITY = "com.micrantha.eyespie.android.MainActivity"
+LOCAL_MODE_HEADER = "EYESPIE · LOCAL MODE"
 DUMP_PATH = "/sdcard/eyespie-ci-onboarding.xml"
 
 
@@ -119,7 +120,7 @@ def main():
     tap(find_label(root, "Skip"), "Skip")
 
     wait_for("Field desk")
-    wait_for("Local Mode")
+    wait_for(LOCAL_MODE_HEADER)
     print("PASS: installed app dismisses onboarding and displays local home", flush=True)
 
     adb("shell", "am", "force-stop", PACKAGE)
@@ -128,7 +129,7 @@ def main():
     adb("shell", "am", "start", "-W", "-n", f"{PACKAGE}/{ACTIVITY}")
 
     wait_for("Field desk")
-    root = wait_for("Local Mode")
+    root = wait_for(LOCAL_MODE_HEADER)
     assert_visible(root, "Field desk")
     if find_label(root, "Play locally") is not None:
         raise AssertionError("Onboarding unexpectedly returned after process restart")
