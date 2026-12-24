@@ -186,6 +186,15 @@ class WayfinderGoldenTest {
     }
 
     @Test
+    @Config(fontScale = 1.3f)
+    fun onboarding_create_large_text() = capture("onboarding_create_large_text") {
+        OnboardingScreen(
+            state = OnboardingState(page = OnboardingPage.Create),
+            dispatch = {},
+        )
+    }
+
+    @Test
     fun onboarding_share() = capture("onboarding_share") {
         OnboardingScreen(
             state = OnboardingState(page = OnboardingPage.Share),
