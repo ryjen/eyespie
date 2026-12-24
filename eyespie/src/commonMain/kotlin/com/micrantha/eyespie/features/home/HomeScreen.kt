@@ -14,12 +14,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -44,7 +42,6 @@ import com.micrantha.eyespie.presentation.theme.EyespiePrimaryAction
 import com.micrantha.eyespie.presentation.theme.EyespieSecondaryAction
 import com.micrantha.eyespie.presentation.theme.EyespieSectionHeader
 import com.micrantha.eyespie.presentation.theme.EyespieStatusBadge
-import com.micrantha.eyespie.presentation.theme.extendedColors
 
 @Composable
 fun HomeScreen(
@@ -135,7 +132,6 @@ fun HomeScreen(
                 )
             }
         }
-        item { LocalModeRow() }
         item { Spacer(Modifier.height(8.dp)) }
     }
 }
@@ -161,50 +157,18 @@ private fun HomeHeader(state: HomeState, onSettings: () -> Unit) {
             )
             state.content?.let { content ->
                 Text(
-                    "Agent ${content.identityDisplayName} · ${content.identityIdSuffix}",
+                    "${content.identityDisplayName} · ${content.identityIdSuffix}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
         IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Default.Settings, contentDescription = "Profile, settings & help")
-        }
-    }
-}
-
-@Composable
-private fun LocalModeRow() {
-    val colors = extendedColors
-    Surface(
-        color = colors.successContainer,
-        contentColor = colors.onSuccessContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, colors.success.copy(alpha = 0.24f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                color = colors.success,
-                contentColor = colors.onSuccess,
-                shape = CircleShape,
-                modifier = Modifier.size(30.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("Local Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    "No hosted account · authority stays on this device",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+            Icon(
+                Icons.Default.Settings,
+                contentDescription = "Profile, settings & help",
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
         }
     }
 }
@@ -293,7 +257,11 @@ private fun GameCard(
 ) {
     val matched = game.things.count { it.matched }
     val total = game.things.size
-    val progress = if (total == 0) "No clues yet" else "$matched of $total clues found"
+    val progress = when (total) {
+        0 -> "No clues yet"
+        1 -> if (matched == 1) "Clue found" else "1 clue to find"
+        else -> "$matched of $total clues found"
+    }
     val role = if (game.localCreator) "Created here" else "Shared game"
     val cover = game.things.firstOrNull()?.let { thumbnails?.get(it.id) }
 

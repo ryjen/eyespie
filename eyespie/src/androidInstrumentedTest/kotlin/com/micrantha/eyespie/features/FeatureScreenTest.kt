@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.micrantha.eyespie.core.GameId
 import com.micrantha.eyespie.core.ThingId
@@ -101,9 +104,16 @@ class FeatureScreenTest {
         compose.onNodeWithText("Continue · Trip").assertIsDisplayed().performClick()
         compose.onNodeWithText("Create game").assertIsDisplayed().performClick()
         compose.onNodeWithText("Join from file").assertIsDisplayed().performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Case 39"))
+        compose.onNodeWithText("Case 39").performClick()
         assertEquals(
-            listOf(HomeIntent.UtilitySelected, HomeIntent.GameSelected(GameId("trip")),
-                HomeIntent.CreateSelected, HomeIntent.ImportSelected),
+            listOf(
+                HomeIntent.UtilitySelected,
+                HomeIntent.GameSelected(GameId("trip")),
+                HomeIntent.CreateSelected,
+                HomeIntent.ImportSelected,
+                HomeIntent.GameSelected(GameId("case-39")),
+            ),
             intents,
         )
     }
@@ -116,13 +126,18 @@ class FeatureScreenTest {
         compose.setContent {
             EyespieTheme {
                 GameDetailScreen(
-                    GameDetailState(GameDetailContent("Trip", listOf(first, second)), loading = false),
+                    GameDetailState(
+                        content = GameDetailContent("Trip", listOf(first, second)),
+                        loading = false,
+                        separateSaveAction = true,
+                    ),
                     intents::add,
                 )
             }
         }
         compose.onNodeWithText("Add clue").assertDoesNotExist()
         compose.onNodeWithText("Share game").assertDoesNotExist()
+        compose.onNodeWithText("Save game file").assertDoesNotExist()
         compose.onNodeWithText("Play clue 2").performClick()
         compose.onNodeWithText("Bridge").performScrollTo().performClick()
         assertEquals(listOf(GameDetailIntent.PlaySelected(second.id), GameDetailIntent.PlaySelected(first.id)), intents)

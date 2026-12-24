@@ -83,8 +83,9 @@ Treat each page as a field briefing: progress badge + Micrantha mark, illustrati
 The home screen must read as a field desk rather than a generic settings/list screen:
 
 - branded field heading + local agent identity;
-- prominent Local Mode state;
-- clear create/import actions;
+- Local Mode and the profile/settings shortcut in the header;
+- one Create action and Join from file before the library;
+- Continue opens the first partially solved game in library order, without changing that order;
 - a `YOUR GAMES` dossier section;
 - game rows with visual target tile, progress and role badge;
 - utility/help as secondary navigation.
@@ -100,7 +101,7 @@ Retake returns to the live camera without clearing draft text. Create Game commi
 
 ### Game detail
 
-Case title and progress lead. Creator actions are grouped as case-building and signed-handoff panels. Clues are dossier rows with target thumbnail/avatar, bounded status, and one obvious play/review action.
+Case title and progress lead. The first unresolved clue is the primary action, using its original number. Creator-only Add, Share and platform-specific Save precede the clue list. Empty and complete cases omit the next-clue action. Clues are dossier rows with target thumbnail/avatar, bounded status, and one obvious play/review action.
 
 ### Play
 

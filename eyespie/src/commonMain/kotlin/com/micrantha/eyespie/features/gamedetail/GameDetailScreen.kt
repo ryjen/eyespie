@@ -76,7 +76,11 @@ fun GameDetailScreen(
         EyespieHeader(
             eyebrow = if (content.localCreator) "Your field case" else "Shared field case",
             title = content.name,
-            subtitle = if (total == 0) "No playable clues yet" else "$found of $total clues found",
+            subtitle = when (total) {
+                0 -> "No playable clues yet"
+                1 -> if (found == 1) "Clue found" else "1 clue to find"
+                else -> "$found of $total clues found"
+            },
         )
         if (total > 0) {
             LinearProgressIndicator(
@@ -124,7 +128,7 @@ fun GameDetailScreen(
                 )
             }
             Text(
-                "Exports a signed .eyespie game file.",
+                if (state.separateSaveAction) "Share or save a signed .eyespie file." else "Share a signed .eyespie file.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
