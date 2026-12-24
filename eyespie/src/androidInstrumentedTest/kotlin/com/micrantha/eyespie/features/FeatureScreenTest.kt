@@ -6,6 +6,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.micrantha.eyespie.core.GameId
 import com.micrantha.eyespie.core.ThingId
@@ -26,8 +29,11 @@ import com.micrantha.eyespie.features.gamedetail.GameDetailContent
 import com.micrantha.eyespie.features.gamedetail.GameDetailIntent
 import com.micrantha.eyespie.features.gamedetail.GameDetailScreen
 import com.micrantha.eyespie.features.gamedetail.GameDetailState
+import com.micrantha.eyespie.features.gamedetail.GameDetailThing
 import com.micrantha.eyespie.features.home.HomeContent
+import com.micrantha.eyespie.features.home.HomeGame
 import com.micrantha.eyespie.features.home.HomeImportPreview
+import com.micrantha.eyespie.features.home.HomeThing
 import com.micrantha.eyespie.features.home.HomeIntent
 import com.micrantha.eyespie.features.home.HomeScreen
 import com.micrantha.eyespie.features.home.HomeState
@@ -74,6 +80,90 @@ class FeatureScreenTest {
         compose.onNodeWithText("Create game").performClick()
 
         assertEquals(listOf(HomeIntent.CreateSelected), intents)
+    }
+
+    @Test
+    fun long_library_offers_one_create_and_resumes_only_partial_progress() {
+        val intents = mutableListOf<HomeIntent>()
+        val found = HomeThing(ThingId("first"), "Bridge", true, null)
+        val missing = HomeThing(ThingId("second"), "Pier", false, null)
+        val games = listOf(
+            HomeGame(GameId("empty"), "Empty", emptyList()),
+            HomeGame(GameId("new"), "New", listOf(missing)),
+            HomeGame(GameId("done"), "Done", listOf(found)),
+            HomeGame(GameId("trip"), "Trip", listOf(found, missing)),
+        ) + List(40) { HomeGame(GameId("case-$it"), "Case $it", listOf(found, missing)) }
+        compose.setContent {
+            EyespieTheme {
+                HomeScreen(HomeState(HomeContent("Agent", "player-1", games), loading = false), intents::add)
+            }
+        }
+
+        compose.onNodeWithContentDescription("Create game").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Profile, settings & help").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Continue · Trip").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Create game").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Join from file").assertIsDisplayed().performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Case 39"))
+        compose.onNodeWithText("Case 39").performClick()
+        assertEquals(
+            listOf(
+                HomeIntent.UtilitySelected,
+                HomeIntent.GameSelected(GameId("trip")),
+                HomeIntent.CreateSelected,
+                HomeIntent.ImportSelected,
+                HomeIntent.GameSelected(GameId("case-39")),
+            ),
+            intents,
+        )
+    }
+
+    @Test
+    fun shared_case_plays_first_missing_clue_and_keeps_found_clue_accessible() {
+        val intents = mutableListOf<GameDetailIntent>()
+        val first = GameDetailThing(ThingId("first"), "Bridge", true, null)
+        val second = GameDetailThing(ThingId("second"), "Pier", false, null)
+        compose.setContent {
+            EyespieTheme {
+                GameDetailScreen(
+                    GameDetailState(
+                        content = GameDetailContent("Trip", listOf(first, second)),
+                        loading = false,
+                        separateSaveAction = true,
+                    ),
+                    intents::add,
+                )
+            }
+        }
+        compose.onNodeWithText("Add clue").assertDoesNotExist()
+        compose.onNodeWithText("Share game").assertDoesNotExist()
+        compose.onNodeWithText("Save game file").assertDoesNotExist()
+        compose.onNodeWithText("Play clue 2").performClick()
+        compose.onNodeWithText("Bridge").performScrollTo().performClick()
+        assertEquals(listOf(GameDetailIntent.PlaySelected(second.id), GameDetailIntent.PlaySelected(first.id)), intents)
+    }
+
+    @Test
+    fun completed_creator_case_keeps_transfer_tools_without_a_next_clue() {
+        val intents = mutableListOf<GameDetailIntent>()
+        val found = GameDetailThing(ThingId("first"), "Bridge", true, null)
+        compose.setContent {
+            EyespieTheme {
+                GameDetailScreen(
+                    GameDetailState(
+                        content = GameDetailContent("Trip", listOf(found), localCreator = true),
+                        loading = false,
+                        separateSaveAction = true,
+                    ),
+                    intents::add,
+                )
+            }
+        }
+        compose.onNodeWithText("Play clue", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Share game").performScrollTo().performClick()
+        compose.onNodeWithText("Save game file").performScrollTo().performClick()
+        compose.onNodeWithText("CASE COMPLETE").performScrollTo().assertIsDisplayed()
+        assertEquals(listOf(GameDetailIntent.ShareSelected, GameDetailIntent.SaveSelected), intents)
     }
 
     @Test
@@ -268,6 +358,7 @@ class FeatureScreenTest {
             }
         }
 
+        compose.onNodeWithText("Play clue", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Add clue").performScrollTo().performClick()
 
         assertEquals(listOf(GameDetailIntent.AddClueSelected), intents)

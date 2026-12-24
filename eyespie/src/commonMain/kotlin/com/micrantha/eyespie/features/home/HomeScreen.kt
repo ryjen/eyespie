@@ -11,18 +11,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,111 +42,102 @@ import com.micrantha.eyespie.presentation.theme.EyespiePrimaryAction
 import com.micrantha.eyespie.presentation.theme.EyespieSecondaryAction
 import com.micrantha.eyespie.presentation.theme.EyespieSectionHeader
 import com.micrantha.eyespie.presentation.theme.EyespieStatusBadge
-import com.micrantha.eyespie.presentation.theme.extendedColors
 
 @Composable
 fun HomeScreen(
     state: HomeState,
     dispatch: (HomeIntent) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        if (state.loading && state.content == null) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator()
+    if (state.importPreview != null || (state.loading && state.content == null)) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (state.loading && state.content == null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator()
+                }
+            } else if (state.importPreview != null) {
+                ImportPreviewCard(
+                    preview = state.importPreview,
+                    adding = state.importInProgress,
+                    onConfirm = { dispatch(HomeIntent.ImportConfirmed) },
+                    onCancel = { dispatch(HomeIntent.ImportPreviewCancelled) },
+                )
+                state.failure?.let { failure ->
+                    MessageCard(
+                        message = localGameFailureMessage(failure),
+                        actionLabel = "Dismiss",
+                        onAction = { dispatch(HomeIntent.DismissFailure) },
+                    )
+                }
             }
-            return@Column
         }
+        return
+    }
 
-        state.importPreview?.let { preview ->
-            ImportPreviewCard(
-                preview = preview,
-                adding = state.importInProgress,
-                onConfirm = { dispatch(HomeIntent.ImportConfirmed) },
-                onCancel = { dispatch(HomeIntent.ImportPreviewCancelled) },
-            )
-            state.failure?.let { failure ->
+    val games = state.content?.games.orEmpty()
+    val resume = games.firstOrNull { game ->
+        game.things.any { it.matched } && game.things.any { !it.matched }
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            HomeHeader(state, onSettings = { dispatch(HomeIntent.UtilitySelected) })
+        }
+        state.failure?.let { failure ->
+            item {
                 MessageCard(
                     message = localGameFailureMessage(failure),
                     actionLabel = "Dismiss",
                     onAction = { dispatch(HomeIntent.DismissFailure) },
                 )
             }
-            return@Column
         }
-
-        HomeHeader(state)
-        LocalModeRow()
-
-        state.failure?.let { failure ->
-            MessageCard(
-                message = localGameFailureMessage(failure),
-                actionLabel = "Dismiss",
-                onAction = { dispatch(HomeIntent.DismissFailure) },
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            EyespieSectionHeader(
-                title = "Your games",
-                supportingText = "Stored on this device",
-                modifier = Modifier.weight(1f),
-            )
-            FilledIconButton(onClick = { dispatch(HomeIntent.CreateSelected) }) {
-                Icon(Icons.Default.Add, contentDescription = "Create game")
-            }
-        }
-
-        val games = state.content?.games.orEmpty()
-        if (games.isEmpty()) {
-            EmptyGamesCard()
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                games.forEach { game ->
-                    GameCard(
-                        game = game,
-                        thumbnails = state.content?.thumbnails?.get(game.id.value),
-                        onOpen = { dispatch(HomeIntent.GameSelected(game.id)) },
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val create = { dispatch(HomeIntent.CreateSelected) }
+                if (resume != null) {
+                    EyespiePrimaryAction(
+                        text = "Continue · ${resume.name}",
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { dispatch(HomeIntent.GameSelected(resume.id)) },
                     )
+                    EyespieSecondaryAction("Create game", onClick = create, modifier = Modifier.fillMaxWidth())
+                } else {
+                    EyespiePrimaryAction("Create game", onClick = create, modifier = Modifier.fillMaxWidth())
                 }
+                EyespieSecondaryAction(
+                    text = if (state.importInProgress) "Importing…" else "Join from file",
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !state.importInProgress,
+                    onClick = { dispatch(HomeIntent.ImportSelected) },
+                )
             }
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            EyespiePrimaryAction(
-                text = "Create game",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { dispatch(HomeIntent.CreateSelected) },
-            )
-            EyespieSecondaryAction(
-                text = if (state.importInProgress) "Importing…" else "Import .eyespie",
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.importInProgress,
-                onClick = { dispatch(HomeIntent.ImportSelected) },
-            )
+        if (games.isEmpty()) {
+            item { EmptyGamesCard() }
+        } else {
+            item { EyespieSectionHeader(title = "Your games", supportingText = "Stored on this device") }
+            items(games, key = { it.id.value }) { game ->
+                GameCard(
+                    game = game,
+                    thumbnails = state.content?.thumbnails?.get(game.id.value),
+                    onOpen = { dispatch(HomeIntent.GameSelected(game.id)) },
+                )
+            }
         }
-
-        EyespieSecondaryAction(
-            text = "Profile, settings & help",
-            modifier = Modifier.fillMaxWidth(),
-            onClick = { dispatch(HomeIntent.UtilitySelected) },
-        )
-
-        Spacer(Modifier.height(8.dp))
+        item { Spacer(Modifier.height(8.dp)) }
     }
 }
 
 @Composable
-private fun HomeHeader(state: HomeState) {
+private fun HomeHeader(state: HomeState, onSettings: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -157,7 +148,7 @@ private fun HomeHeader(state: HomeState) {
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            EyespieEyebrow("Eyespie · local field desk")
+            EyespieEyebrow("Eyespie · local mode")
             Text(
                 "Field desk",
                 style = MaterialTheme.typography.headlineSmall,
@@ -166,47 +157,18 @@ private fun HomeHeader(state: HomeState) {
             )
             state.content?.let { content ->
                 Text(
-                    "Agent ${content.identityDisplayName} · ${content.identityIdSuffix}",
+                    "${content.identityDisplayName} · ${content.identityIdSuffix}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun LocalModeRow() {
-    val colors = extendedColors
-    Surface(
-        color = colors.successContainer,
-        contentColor = colors.onSuccessContainer,
-        shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(1.dp, colors.success.copy(alpha = 0.24f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                color = colors.success,
-                contentColor = colors.onSuccess,
-                shape = CircleShape,
-                modifier = Modifier.size(30.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                }
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text("Local Mode", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    "No hosted account · authority stays on this device",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
+        IconButton(onClick = onSettings, modifier = Modifier.size(48.dp)) {
+            Icon(
+                Icons.Default.Settings,
+                contentDescription = "Profile, settings & help",
+                tint = MaterialTheme.colorScheme.onBackground,
+            )
         }
     }
 }
@@ -295,7 +257,11 @@ private fun GameCard(
 ) {
     val matched = game.things.count { it.matched }
     val total = game.things.size
-    val progress = if (total == 0) "No clues yet" else "$matched of $total clues found"
+    val progress = when (total) {
+        0 -> "No clues yet"
+        1 -> if (matched == 1) "Clue found" else "1 clue to find"
+        else -> "$matched of $total clues found"
+    }
     val role = if (game.localCreator) "Created here" else "Shared game"
     val cover = game.things.firstOrNull()?.let { thumbnails?.get(it.id) }
 

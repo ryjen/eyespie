@@ -76,7 +76,11 @@ fun GameDetailScreen(
         EyespieHeader(
             eyebrow = if (content.localCreator) "Your field case" else "Shared field case",
             title = content.name,
-            subtitle = if (total == 0) "No playable clues yet" else "$found of $total clues found",
+            subtitle = when (total) {
+                0 -> "No playable clues yet"
+                1 -> if (found == 1) "Clue found" else "1 clue to find"
+                else -> "$found of $total clues found"
+            },
         )
         if (total > 0) {
             LinearProgressIndicator(
@@ -87,9 +91,52 @@ fun GameDetailScreen(
             )
         }
 
+        val next = content.things.indexOfFirst { !it.matched }
+        if (next >= 0) {
+            val clue = content.things[next]
+            EyespiePrimaryAction(
+                text = "Play clue ${next + 1}",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { dispatch(GameDetailIntent.PlaySelected(clue.id)) },
+            )
+        }
+
+        if (content.localCreator) {
+            val transferInProgress = state.shareInProgress || state.saveInProgress
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                EyespieSecondaryAction(
+                    text = "Add clue",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { dispatch(GameDetailIntent.AddClueSelected) },
+                )
+                EyespieSecondaryAction(
+                    text = if (state.shareInProgress) "Preparing…" else "Share game",
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !transferInProgress,
+                    onClick = { dispatch(GameDetailIntent.ShareSelected) },
+                )
+            }
+            if (state.separateSaveAction) {
+                EyespieSecondaryAction(
+                    text = if (state.saveInProgress) "Preparing file…" else "Save game file",
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !transferInProgress,
+                    onClick = { dispatch(GameDetailIntent.SaveSelected) },
+                )
+            }
+            Text(
+                if (state.separateSaveAction) "Share or save a signed .eyespie file." else "Share a signed .eyespie file.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
         EyespieSectionHeader(
-            title = "Clues",
-            supportingText = if (content.localCreator) "Review and test this case." else "Work through the case one clue at a time.",
+            title = if (total > 0 && next < 0) "Case complete" else "Clues",
+            supportingText = if (total == 0) null else "Choose any clue to play or revisit.",
         )
 
         if (content.things.isEmpty()) {
@@ -107,51 +154,6 @@ fun GameDetailScreen(
                     onPlay = { dispatch(GameDetailIntent.PlaySelected(thing.id)) },
                 )
             }
-        }
-
-        if (content.localCreator) {
-            val transferInProgress = state.shareInProgress || state.saveInProgress
-            EyespieSectionHeader(
-                title = "Case tools",
-                supportingText = if (state.separateSaveAction) {
-                    "Author locally, share through another app, or save the signed game file."
-                } else {
-                    "Author locally or export a signed handoff."
-                },
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                EyespiePrimaryAction(
-                    text = "Add clue",
-                    modifier = Modifier.weight(1f),
-                    onClick = { dispatch(GameDetailIntent.AddClueSelected) },
-                )
-                EyespieSecondaryAction(
-                    text = if (state.shareInProgress) "Preparing…" else "Share game",
-                    modifier = Modifier.weight(1f),
-                    enabled = !transferInProgress,
-                    onClick = { dispatch(GameDetailIntent.ShareSelected) },
-                )
-            }
-            if (state.separateSaveAction) {
-                EyespieSecondaryAction(
-                    text = if (state.saveInProgress) "Preparing file…" else "Save game file",
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !transferInProgress,
-                    onClick = { dispatch(GameDetailIntent.SaveSelected) },
-                )
-            }
-            Text(
-                if (state.separateSaveAction) {
-                    "Share opens the platform share sheet. Save game file opens the platform document destination. Both use the same signed .eyespie bundle."
-                } else {
-                    "Share exports a signed .eyespie file through the platform handoff flow."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         Spacer(Modifier.height(8.dp))
@@ -194,14 +196,10 @@ private fun ClueCard(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     EyespieEyebrow("Clue ${index + 1}")
                     EyespieStatusBadge(
-                        text = if (thing.matched) "Found" else "In progress",
+                        text = if (thing.matched) "Found" else "To find",
                         containerColor = if (thing.matched) colors.successContainer else MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = if (thing.matched) colors.onSuccessContainer else MaterialTheme.colorScheme.onSecondaryContainer,
                     )
