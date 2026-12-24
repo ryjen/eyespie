@@ -3,6 +3,8 @@ package com.micrantha.eyespie.features
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -179,6 +181,45 @@ class FeatureScreenTest {
     }
 
     @Test
+    fun create_screen_disables_shutter_while_capture_is_pending() {
+        val intents = mutableListOf<CreateGameIntent>()
+        var captureCount = 0
+        var finishCapture: ((CapturedImage) -> Unit)? = null
+
+        compose.setContent {
+            EyespieTheme {
+                CompositionLocalProvider(
+                    LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, _, captureOverlay ->
+                        finishCapture = onCaptured
+                        Box(modifier = modifier) {
+                            captureOverlay { captureCount++ }
+                        }
+                    },
+                ) {
+                    CreateGameScreen(
+                        state = CreateGameState(),
+                        dispatch = intents::add,
+                    )
+                }
+            }
+        }
+
+        val shutter = compose.onNodeWithContentDescription("Capture target")
+        shutter.performScrollTo().performClick()
+        compose.onNodeWithText("Capturing…").assertIsDisplayed()
+        shutter.assertIsNotEnabled()
+        compose.runOnIdle {
+            assertEquals(1, captureCount)
+            assertTrue(intents.isEmpty())
+            finishCapture!!.invoke(CapturedImage.fromEncoded(byteArrayOf(1)))
+        }
+        compose.onNodeWithText("Retake target").performScrollTo().performClick()
+        compose.onNodeWithText("Capturing…").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Capture target").assertIsEnabled().performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(2, captureCount) }
+    }
+
+    @Test
     fun create_screen_hides_form_until_capture_and_commits_reviewed_image() {
         val intents = mutableListOf<CreateGameIntent>()
         compose.setContent {
@@ -334,7 +375,7 @@ class FeatureScreenTest {
 @Composable
 private fun FakeCameraCaptureSurface(content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, captureOverlay ->
+        LocalCameraCaptureSurfaceOverride provides { modifier, onCaptured, _, captureOverlay ->
             Box(modifier = modifier) {
                 captureOverlay {
                     onCaptured(CapturedImage.fromEncoded(byteArrayOf(1)))

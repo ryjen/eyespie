@@ -22,7 +22,7 @@ concurrency:
 jobs:
   ios-mediapipe:
     name: ios-offline-core-mediapipe
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     steps:
       - name: Checkout

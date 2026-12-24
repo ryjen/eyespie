@@ -1,9 +1,7 @@
 package com.micrantha.eyespie.presentation
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -11,16 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -42,6 +39,7 @@ import com.micrantha.eyespie.telemetry.LocalOperationalTelemetry
 internal typealias CameraCaptureSurfaceOverride = @Composable (
     modifier: Modifier,
     onCaptured: (CapturedImage) -> Unit,
+    onError: (Throwable) -> Unit,
     captureOverlay: @Composable ((capture: () -> Unit) -> Unit),
 ) -> Unit
 
@@ -55,7 +53,7 @@ fun CameraLayout(
     onCameraError: (Throwable) -> Unit,
     onAvailabilityChanged: (CameraAvailability) -> Unit,
     busy: Boolean,
-    captureButton: @Composable ColumnScope.(capture: () -> Unit) -> Unit,
+    captureButton: @Composable ColumnScope.(capture: () -> Unit, enabled: Boolean, capturing: Boolean) -> Unit,
     recoveryMessage: String,
     backLabel: String = "Back",
     modifier: Modifier = Modifier,
@@ -67,6 +65,7 @@ fun CameraLayout(
         CameraAvailabilityDiagnosticObserver(telemetry)
     }
 
+    val currentBusy by rememberUpdatedState(busy)
     var captureInProgress by remember { mutableStateOf(false) }
     val captureCompleted: (CapturedImage) -> Unit = { image ->
         captureInProgress = false
@@ -109,28 +108,17 @@ fun CameraLayout(
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(modifier = Modifier.fillMaxWidth()) {
-                        captureButton {
-                            if (!captureInProgress) {
-                                // Immediate feedback; native image conversion completes later.
-                                captureInProgress = true
-                                capture()
-                            }
-                        }
-                    }
-                    if (captureInProgress) {
-                        Row(
-                            modifier = Modifier
-                                .background(
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                                    MaterialTheme.shapes.small,
-                                )
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                            Text("Capturing…", style = MaterialTheme.typography.labelLarge)
-                        }
+                        captureButton(
+                            {
+                                if (!currentBusy && !captureInProgress) {
+                                    // Immediate feedback; native image conversion completes later.
+                                    captureInProgress = true
+                                    capture()
+                                }
+                            },
+                            !busy && !captureInProgress,
+                            captureInProgress,
+                        )
                     }
                 }
             }
@@ -138,7 +126,7 @@ fun CameraLayout(
 
         val surfaceOverride = LocalCameraCaptureSurfaceOverride.current
         if (surfaceOverride != null) {
-            surfaceOverride(Modifier.fillMaxSize(), captureCompleted, captureOverlay)
+            surfaceOverride(Modifier.fillMaxSize(), captureCompleted, captureFailed, captureOverlay)
         } else {
             CameraCapture(
                 modifier = Modifier.fillMaxSize(),
