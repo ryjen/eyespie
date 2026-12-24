@@ -90,7 +90,12 @@ class PlayGameProgressScreenTest {
         compose.runOnIdle {
             assertEquals(1, starts)
             assertEquals(0, stops)
-            state.value = search.copy(content = content.copy(matched = true, matchedClueCount = 1))
+            state.value = search.copy(
+                latestOutcome = miss.copy(
+                    match = MatchResult(similarity = 0.95, matched = true),
+                    progress = miss.progress.copy(matched = true, bestSimilarity = 0.95),
+                ),
+            )
         }
         compose.onNodeWithText("Clue found").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Next clue").performScrollTo().performClick()
