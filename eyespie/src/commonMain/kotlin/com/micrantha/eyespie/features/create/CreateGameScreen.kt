@@ -1,11 +1,16 @@
 package com.micrantha.eyespie.features.create
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import com.micrantha.eyespie.imaging.CameraAvailability
 import com.micrantha.eyespie.presentation.AuthoringCaptureLayout
 import com.micrantha.eyespie.presentation.cameraUnavailableMessage
@@ -21,6 +26,8 @@ fun CreateGameScreen(
     state: CreateGameState,
     dispatch: (CreateGameIntent) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
+
     AuthoringCaptureLayout(
         onBack = { dispatch(CreateGameIntent.Back) },
         onCommit = { dispatch(CreateGameIntent.TargetCaptured(it)) },
@@ -75,7 +82,7 @@ fun CreateGameScreen(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                "Use the captured target as context, then write the briefing the player will receive.",
+                "Fill in all three fields to create your game.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -87,25 +94,31 @@ fun CreateGameScreen(
                 enabled = !state.busy,
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
             )
             OutlinedTextField(
                 value = state.clue,
                 onValueChange = { dispatch(CreateGameIntent.ClueChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Clue for the player") },
-                supportingText = { Text("Describe what they should look for without giving the target away.") },
+                supportingText = { Text("Hint at the target without naming it.") },
                 enabled = !state.busy,
                 shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Next) }),
             )
             OutlinedTextField(
                 value = state.expectedAnswer,
                 onValueChange = { dispatch(CreateGameIntent.ExpectedAnswerChanged(it)) },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Expected answer") },
-                supportingText = { Text("Creator-only authority. This answer is not included in shared playable data.") },
+                supportingText = { Text("For the creator only. Shared games omit the answer.") },
                 enabled = !state.busy,
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             )
             EyespiePrimaryAction(
                 text = if (state.busy) "Creating…" else "Create game",

@@ -3,6 +3,8 @@ package com.micrantha.eyespie.features.create
 import com.micrantha.eyespie.clue.ClueAuthoringResult
 import com.micrantha.eyespie.clue.ClueAuthority
 import com.micrantha.eyespie.game.CreatedGame
+import com.micrantha.eyespie.game.LocalGameFailure
+import com.micrantha.eyespie.game.LocalGameFailureCode
 import com.micrantha.eyespie.game.LocalGameResult
 import com.micrantha.eyespie.imaging.CapturedImage
 import com.micrantha.eyespie.testsupport.testGameId
@@ -44,12 +46,46 @@ class CreateGameFeatureTest {
 
         interactor.dispatch(CreateGameIntent.TargetCaptured(testImage()))
         assertTrue(interactor.state.value.busy)
+        interactor.dispatch(CreateGameIntent.TargetCaptured(testImage()))
         advanceUntilIdle()
 
         assertFalse(interactor.state.value.busy)
         assertEquals(listOf<CreateGameOutput>(CreateGameOutput.Created), outputs)
         assertEquals(1, creator.creates)
         assertEquals(CreateGameState(), interactor.state.value)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun failed_create_keeps_draft_until_explicit_retry() = runTest {
+        val failure = LocalGameFailure(LocalGameFailureCode.NOT_LOCAL_CREATOR)
+        var attempts = 0
+        val creator = object : GameCreator {
+            override suspend fun create(
+                name: String,
+                clueText: String,
+                expectedAnswer: String,
+                targetImage: CapturedImage,
+            ): LocalGameResult<CreatedGame> {
+                attempts += 1
+                if (attempts == 1) return LocalGameResult.Failure(failure)
+                return LocalGameResult.Success(createdGame(name, clueText, expectedAnswer))
+            }
+        }
+        val outputs = mutableListOf<CreateGameOutput>()
+        val draft = CreateGameState(name = "Trip", clue = "Find it", expectedAnswer = "it")
+        val interactor = CreateGameInteractor(creator, this, outputs::add, draft)
+        interactor.dispatch(CreateGameIntent.TargetCaptured(testImage()))
+        advanceUntilIdle()
+
+        assertEquals(1, attempts)
+        assertEquals(draft.copy(failure = CreateGameFailure.Game(failure)), interactor.state.value)
+        assertTrue(outputs.isEmpty())
+
+        interactor.dispatch(CreateGameIntent.TargetCaptured(testImage()))
+        advanceUntilIdle()
+        assertEquals(2, attempts)
+        assertEquals(listOf<CreateGameOutput>(CreateGameOutput.Created), outputs)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

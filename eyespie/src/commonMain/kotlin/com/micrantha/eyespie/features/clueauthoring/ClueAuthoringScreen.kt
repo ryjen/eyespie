@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import com.micrantha.eyespie.imaging.CameraAvailability
 import com.micrantha.eyespie.presentation.AuthoringCaptureLayout
@@ -27,7 +26,6 @@ fun ClueAuthoringScreen(
     state: ClueAuthoringState,
     dispatch: (ClueAuthoringIntent) -> Unit,
 ) {
-    val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
     AuthoringCaptureLayout(
@@ -84,7 +82,7 @@ fun ClueAuthoringScreen(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
-                "Use the captured target as context. The player receives the clue; the expected answer remains creator-only authority.",
+                "Players receive the clue. Shared games leave out your answer.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -109,7 +107,7 @@ fun ClueAuthoringScreen(
                 singleLine = true,
                 shape = MaterialTheme.shapes.medium,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { keyboardController?.hide() }),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             )
             EyespiePrimaryAction(
                 text = if (state.busy) "Adding clue…" else "Add clue",

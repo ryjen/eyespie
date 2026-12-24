@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -15,12 +17,15 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.micrantha.eyespie.core.GameId
 import com.micrantha.eyespie.core.ThingId
 import com.micrantha.eyespie.features.clueauthoring.ClueAuthoringIntent
+import com.micrantha.eyespie.features.clueauthoring.ClueAuthoringReducer
 import com.micrantha.eyespie.features.clueauthoring.ClueAuthoringScreen
 import com.micrantha.eyespie.features.clueauthoring.ClueAuthoringState
 import com.micrantha.eyespie.features.create.CreateGameIntent
@@ -374,6 +379,12 @@ class FeatureScreenTest {
         assertTrue(compose.onAllNodesWithText("Game name").fetchSemanticsNodes().isNotEmpty())
         assertTrue(intents.isEmpty())
 
+        compose.onNodeWithText("Game name").performScrollTo().performClick().performImeAction()
+        compose.onNodeWithText("Clue for the player").assertIsFocused().performImeAction()
+        compose.onNodeWithText("Expected answer").assertIsFocused().performImeAction()
+        compose.onNodeWithText("Expected answer").assertIsNotFocused()
+        assertTrue(intents.isEmpty())
+
         compose.onNodeWithText("Create game").performScrollTo().performClick()
         assertEquals(1, intents.size)
         assertTrue(intents.single() is CreateGameIntent.TargetCaptured)
@@ -426,16 +437,14 @@ class FeatureScreenTest {
     @Test
     fun clue_authoring_screen_retake_returns_to_live_camera_without_submitting() {
         val intents = mutableListOf<ClueAuthoringIntent>()
+        val draft = mutableStateOf(ClueAuthoringState())
         compose.setContent {
             EyespieTheme {
                 FakeCameraCaptureSurface {
-                    ClueAuthoringScreen(
-                        state = ClueAuthoringState(
-                            clue = "Find the lighthouse",
-                            expectedAnswer = "Lighthouse",
-                        ),
-                        dispatch = intents::add,
-                    )
+                    ClueAuthoringScreen(draft.value) { intent ->
+                        intents.add(intent)
+                        draft.value = ClueAuthoringReducer.reduce(draft.value, intent)
+                    }
                 }
             }
         }
@@ -445,11 +454,23 @@ class FeatureScreenTest {
         compose.waitForIdle()
         assertTrue(compose.onAllNodesWithText("Expected answer (creator-only)").fetchSemanticsNodes().isNotEmpty())
 
+        compose.onNodeWithText("Clue").performScrollTo().performTextInput("Find the lighthouse")
+        compose.onNodeWithText("Expected answer (creator-only)").performScrollTo().performTextInput("Lighthouse")
+        compose.onNodeWithText("Lighthouse").performImeAction()
+        compose.runOnIdle {
+            assertTrue(intents.none { it is ClueAuthoringIntent.TargetCaptured })
+            intents.clear()
+        }
+
         compose.onNodeWithText("Retake target").performScrollTo().performClick()
         compose.waitForIdle()
 
         assertTrue(compose.onAllNodesWithText("Expected answer (creator-only)").fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithContentDescription("Capture clue target").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(listOf(ClueAuthoringIntent.DismissFailure), intents)
+        compose.onNodeWithContentDescription("Capture clue target").performClick()
+        compose.onNodeWithText("Find the lighthouse").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Lighthouse").performScrollTo().assertIsDisplayed()
         assertEquals(listOf(ClueAuthoringIntent.DismissFailure), intents)
     }
 
