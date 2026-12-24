@@ -1,9 +1,12 @@
 package com.micrantha.eyespie.features
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.micrantha.eyespie.core.GameId
 import com.micrantha.eyespie.core.ThingId
@@ -360,14 +364,16 @@ class FeatureScreenTest {
         compose.setContent {
             EyespieTheme {
                 FakeCameraCaptureSurface {
-                    CreateGameScreen(
-                        state = CreateGameState(
-                            name = "Road Trip",
-                            clue = "Find the marker",
-                            expectedAnswer = "Marker",
-                        ),
-                        dispatch = intents::add,
-                    )
+                    Box(Modifier.widthIn(max = 320.dp).heightIn(max = 480.dp)) {
+                        CreateGameScreen(
+                            state = CreateGameState(
+                                name = "Road Trip",
+                                clue = "Find the marker",
+                                expectedAnswer = "Marker",
+                            ),
+                            dispatch = intents::add,
+                        )
+                    }
                 }
             }
         }
@@ -381,6 +387,8 @@ class FeatureScreenTest {
 
         compose.onNodeWithText("Game name").performScrollTo().performClick().performImeAction()
         compose.onNodeWithText("Clue for the player").assertIsFocused().performImeAction()
+        compose.onNodeWithText("Expected answer").assertIsFocused()
+        compose.onNodeWithText("Create game").performScrollTo().assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Expected answer").assertIsFocused().performImeAction()
         compose.onNodeWithText("Expected answer").assertIsNotFocused()
         assertTrue(intents.isEmpty())
@@ -456,7 +464,9 @@ class FeatureScreenTest {
 
         compose.onNodeWithText("Clue").performScrollTo().performTextInput("Find the lighthouse")
         compose.onNodeWithText("Expected answer (creator-only)").performScrollTo().performTextInput("Lighthouse")
-        compose.onNodeWithText("Lighthouse").performImeAction()
+        compose.onNodeWithText("Lighthouse").assertIsFocused()
+        compose.onNodeWithText("Add clue").performScrollTo().assertIsDisplayed().assertIsEnabled()
+        compose.onNodeWithText("Lighthouse").assertIsFocused().performImeAction()
         compose.runOnIdle {
             assertTrue(intents.none { it is ClueAuthoringIntent.TargetCaptured })
             intents.clear()
