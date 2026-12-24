@@ -228,7 +228,7 @@ private fun ImportPreviewCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Signature valid. Adding this game stores the playable case on this device. The signature proves integrity and creator-key continuity; it does not make the bundle secret.",
+                "The file matches the creator’s signing key and hasn’t changed since signing. This doesn’t verify who sent it or keep it private. Add a copy to this device?",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -128,7 +128,7 @@ fun GameDetailScreen(
                 )
             }
             Text(
-                if (state.separateSaveAction) "Share or save a signed .eyespie file." else "Share a signed .eyespie file.",
+                "The signed .eyespie file can be copied and read. Share it with people you trust.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
