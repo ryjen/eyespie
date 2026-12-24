@@ -209,9 +209,7 @@ Owns the project-specific Apple MediaPipe distribution/provenance boundary used 
 
 ### `hackelia-micrantha/bluebell`
 
-The canonical public Apache-2.0 reusable KMP SDK/framework source. Eyespie no longer vendors/restores the previous broad Bluebell runtime graph. Reuse individual abstractions only when a concrete application-owned need justifies the dependency.
-
-`bluebell-community` is not a required dependency in the Wayfinder alpha graph. Shared abstractions from Bluebell/community should be adopted only when their lifecycle/authority contract actually matches Eyespie; native share/deep-link/diagnostic behavior remains Eyespie-local unless such a reusable contract is proven.
+[Bluebell](https://github.com/hackelia-micrantha/bluebell) is an incubating Kotlin Multiplatform project. Its public repository documents design proposals. Wayfinder has no Bluebell dependency and requires no extraction for alpha. Keep sharing, deep links and diagnostics in Eyespie. Consider reuse only when a proven contract meets a concrete need and its lifecycle and authority boundaries match the application.
 
 ## Optional future capabilities
 

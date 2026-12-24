@@ -50,7 +50,7 @@ The pre-reboot application is preserved at `archive/pre-backendless-reboot-2026-
 
 Do not copy old backend, DI, or feature-graph assumptions back into the reboot merely because code exists on that branch.
 
-Useful shared abstractions may be brought in deliberately from `hackelia-micrantha/bluebell` and `bluebell-community`; do not restore the previous vendored framework wholesale or extract speculative abstractions before Eyespie proves them locally.
+Evaluate [Bluebell design proposals](https://github.com/hackelia-micrantha/bluebell) only when Eyespie demonstrates a concrete need. Do not restore the old vendored framework or extract speculative abstractions before Eyespie proves them locally.
 
 ## Build and test
 
