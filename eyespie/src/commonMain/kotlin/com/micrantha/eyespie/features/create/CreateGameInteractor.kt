@@ -16,6 +16,7 @@ class CreateGameInteractor(
         previousState: CreateGameState,
         stateAfterReduce: CreateGameState,
     ) {
+        if (previousState.busy && intent is CreateGameIntent.TargetCaptured) return
         when (intent) {
             is CreateGameIntent.TargetCaptured -> scope.launch {
                 when (

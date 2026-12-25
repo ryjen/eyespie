@@ -48,10 +48,12 @@ class ClueAuthoringFeatureTest {
         interactor.dispatch(ClueAuthoringIntent.TargetCaptured(image()))
 
         assertTrue(interactor.state.value.busy)
+        interactor.dispatch(ClueAuthoringIntent.TargetCaptured(image()))
         assertTrue(outputs.isEmpty())
 
         advanceUntilIdle()
 
+        assertEquals(1, author.calls)
         assertEquals(gameId, author.gameId)
         assertEquals("Find stripes", author.clueText)
         assertEquals("crosswalk", author.expectedAnswer)
@@ -80,6 +82,12 @@ class ClueAuthoringFeatureTest {
         assertEquals("Find stripes", interactor.state.value.clue)
         assertEquals("crosswalk", interactor.state.value.expectedAnswer)
         assertTrue(outputs.isEmpty())
+        assertEquals(1, author.calls)
+
+        interactor.dispatch(ClueAuthoringIntent.TargetCaptured(image()))
+        advanceUntilIdle()
+        assertEquals(2, author.calls)
+        assertFalse(interactor.state.value.busy)
     }
 
     @Test
@@ -114,6 +122,8 @@ class ClueAuthoringFeatureTest {
 private class RecordingClueAuthor(
     private val result: LocalGameResult<AuthoredThing>,
 ) : ClueAuthor {
+    var calls = 0
+        private set
     var gameId: GameId? = null
         private set
     var clueText: String? = null
@@ -127,6 +137,7 @@ private class RecordingClueAuthor(
         expectedAnswer: String,
         targetImage: CapturedImage,
     ): LocalGameResult<AuthoredThing> {
+        calls += 1
         this.gameId = gameId
         this.clueText = clueText
         this.expectedAnswer = expectedAnswer

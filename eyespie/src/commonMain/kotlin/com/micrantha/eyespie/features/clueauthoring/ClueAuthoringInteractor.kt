@@ -18,6 +18,7 @@ class ClueAuthoringInteractor(
         previousState: ClueAuthoringState,
         stateAfterReduce: ClueAuthoringState,
     ) {
+        if (previousState.busy && intent is ClueAuthoringIntent.TargetCaptured) return
         when (intent) {
             is ClueAuthoringIntent.TargetCaptured -> {
                 scope.launch {

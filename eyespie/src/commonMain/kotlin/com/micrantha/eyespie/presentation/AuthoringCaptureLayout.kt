@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -158,6 +160,7 @@ fun AuthoringCaptureLayout(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .safeDrawingPadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -182,6 +185,8 @@ fun AuthoringCaptureLayout(
                         .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
+                    // Keep a strip of the still visible initially. It scrolls away with the form.
+                    Spacer(Modifier.height(64.dp))
                     reviewContent(
                         {
                             if (!busy) capturedImage = null
