@@ -1,5 +1,7 @@
 package com.micrantha.eyespie.features.play
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -22,7 +26,10 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -76,6 +83,12 @@ fun PlayGameScreen(
         return
     }
 
+    // A resolved clue needs no camera, including when reopened without permission.
+    if (state.matched) {
+        DiscoveryResult(state, content, dispatch)
+        return
+    }
+
     CameraLayout(
         onBack = { dispatch(PlayGameIntent.Back) },
         onCaptured = { dispatch(PlayGameIntent.GuessCaptured(it)) },
@@ -89,55 +102,53 @@ fun PlayGameScreen(
         recoveryMessage = playCameraPermissionMessage(),
         backLabel = "Back to game",
         captureButton = { capture, enabled, capturing ->
-            if (!state.completed && !state.matched) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    FilledIconButton(
-                        onClick = capture,
-                        enabled = enabled,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.surface,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                        modifier = Modifier
-                            .size(72.dp)
-                            .semantics {
-                                contentDescription = if (state.busy) "Checking object" else "Check this object"
-                            },
-                    ) {
-                        if (state.busy || capturing) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(26.dp),
-                                strokeWidth = 3.dp,
-                                color = LocalContentColor.current,
-                            )
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .border(3.dp, LocalContentColor.current, CircleShape),
-                            )
-                        }
-                    }
-                    Text(
-                        when {
-                            state.busy -> "Checking…"
-                            capturing -> "Capturing…"
-                            else -> "Check this object"
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                FilledIconButton(
+                    onClick = capture,
+                    enabled = enabled,
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.surface,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    modifier = Modifier
+                        .size(72.dp)
+                        .semantics {
+                            contentDescription = if (state.busy) "Checking object" else "Check this object"
                         },
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
-                            .then(if (capturing) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                ) {
+                    if (state.busy || capturing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(26.dp),
+                            strokeWidth = 3.dp,
+                            color = LocalContentColor.current,
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .size(30.dp)
+                                .border(3.dp, LocalContentColor.current, CircleShape),
+                        )
+                    }
                 }
+                Text(
+                    when {
+                        state.busy -> "Checking…"
+                        capturing -> "Capturing…"
+                        else -> "Check this object"
+                    },
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.surface, MaterialTheme.shapes.small)
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .then(if (capturing) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
         },
     ) {
@@ -156,40 +167,6 @@ fun PlayGameScreen(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = { dispatch(PlayGameIntent.DismissFailure) },
                 )
-            }
-        }
-
-        if (state.busy) {
-            EyespiePanel(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f),
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .semantics { contentDescription = "Checking clue progress" },
-                        strokeWidth = 3.dp,
-                        color = MaterialTheme.colorScheme.secondary,
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        EyespieEyebrow("Matching", color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        Text(
-                            "Checking clue…",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "Comparing this photo on your device.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        )
-                    }
-                }
             }
         }
 
@@ -220,107 +197,113 @@ fun PlayGameScreen(
             )
         }
 
-        when {
-            state.completed -> CompletionCard(onBack = { dispatch(PlayGameIntent.Back) })
-            state.matched -> FoundCard(
-                hasNext = content.nextThingId != null,
-                onNext = { dispatch(PlayGameIntent.NextClueSelected) },
-                onBack = { dispatch(PlayGameIntent.Back) },
-            )
-            else -> {
-                state.latestOutcome?.let { outcome ->
-                    if (!outcome.match.matched) {
-                        EyespiePanel(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.90f),
-                        ) {
-                            EyespieEyebrow("Keep searching", color = MaterialTheme.colorScheme.onTertiaryContainer)
-                            Text("Not it yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                            Text(
-                                "Try another angle or move closer to the object described by the clue.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            )
-                        }
+        if (state.busy) {
+            EyespiePanel(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.94f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier
+                            .size(30.dp)
+                            .semantics { contentDescription = "Checking clue progress" },
+                        strokeWidth = 3.dp,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        EyespieEyebrow("Matching", color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text(
+                            "Checking clue…",
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            "Comparing this photo on your device.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun FoundCard(
-    hasNext: Boolean,
-    onNext: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val colors = extendedColors
-    EyespiePanel(
-        containerColor = colors.successContainer.copy(alpha = 0.94f),
-        contentColor = colors.onSuccessContainer,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(
-                Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = colors.success,
-                modifier = Modifier.size(48.dp),
-            )
-            EyespieEyebrow("Match confirmed", color = colors.success)
-            Text(
-                "Clue found",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            Text(
-                "The captured object matched this clue. Progress has been saved on this device.",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
-        if (hasNext) {
-            EyespiePrimaryAction(
-                text = "Next clue",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onNext,
-            )
-        } else {
-            EyespieSecondaryAction(
-                text = "Back to game",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = onBack,
-            )
-        }
-    }
-}
-
-@Composable
-private fun CompletionCard(onBack: () -> Unit) {
-    val colors = extendedColors
-    EyespiePanel(
-        containerColor = colors.successContainer,
-        contentColor = colors.onSuccessContainer,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = colors.success, modifier = Modifier.size(30.dp))
-            Column {
-                EyespieEyebrow("Mission resolved", color = colors.success)
-                Text("Case complete", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        } else if (state.failure == null && state.latestOutcome?.match?.matched == false) {
+            val colors = MaterialTheme.colorScheme
+            EyespiePanel(
+                containerColor = colors.tertiaryContainer.copy(alpha = 0.94f),
+                contentColor = colors.onTertiaryContainer,
+            ) {
+                Text(
+                    "Not quite. Try again.",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text("Move closer or try a different angle.", style = MaterialTheme.typography.bodyMedium)
             }
         }
-        Text("Every clue in this game has been found. Progress is stored on this device.")
-        EyespiePrimaryAction(
-            text = "Back to game",
-            modifier = Modifier.fillMaxWidth(),
-            onClick = onBack,
+    }
+}
+
+@Composable
+private fun DiscoveryResult(
+    state: PlayGameState,
+    content: PlayGameContent,
+    dispatch: (PlayGameIntent) -> Unit,
+) {
+    val colors = extendedColors
+    val complete = state.completed
+    // Only accent a new match. Compose animation respects the system duration scale.
+    val scale = remember(state.thingId) { Animatable(if (state.latestOutcome == null) 1f else 0.85f) }
+    LaunchedEffect(scale) { scale.animateTo(1f, tween(180)) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        EyespieTopBar(
+            onBack = { dispatch(PlayGameIntent.Back) },
+            backContentDescription = "Back to game",
+            backChevronOnly = true,
         )
+        Text(content.gameName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        EyespiePanel(containerColor = colors.successContainer, contentColor = colors.onSuccessContainer) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = colors.success,
+                    modifier = Modifier.size(if (complete) 64.dp else 48.dp).graphicsLayer {
+                        scaleX = scale.value
+                        scaleY = scale.value
+                    },
+                )
+                Text(
+                    if (complete) "Case complete" else "Clue found",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Text(content.clueText, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+                Text(
+                    "${state.matchedClues} of ${content.clueCount} found · Saved on this device",
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center,
+                )
+            }
+            EyespiePrimaryAction(
+                text = if (complete) "Back to game" else "Next clue",
+                modifier = Modifier.fillMaxWidth(),
+                onClick = { dispatch(if (complete) PlayGameIntent.Back else PlayGameIntent.NextClueSelected) },
+            )
+        }
     }
 }

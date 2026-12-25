@@ -105,11 +105,14 @@ Case title and progress lead. The first unresolved clue is the primary action, u
 
 ### Play
 
-Camera remains the visual field using the previously accepted Play shell/composition. Current case progress and clue appear as compact overlays. Match feedback has three deliberately different states:
+Keep the camera preview active while searching, checking a guess and retrying after a mismatch. Show the current clue and progress over the preview. Disable capture while checking and announce the result. A mismatch offers another try without restarting the camera.
 
-- searching / mismatch — warm neutral guidance;
-- clue found — semantic success;
-- case complete — semantic success with terminal hierarchy.
+After a match, remove the camera from the screen and release the capture session. Reopening a solved clue goes straight to its result without requesting camera access.
+
+- **Clue found** shows saved progress and offers **Next clue**. Start a new preview when the next unsolved clue opens.
+- **Case complete** shows the final count and offers **Back to game**. Keep the camera off.
+
+Use text and a checkmark alongside the success color. Respect the system animation scale for a fresh match, skip the animation for restored progress and keep the next action available immediately.
 
 ### Profile / settings / help
 
