@@ -99,7 +99,7 @@ fun UtilityScreen(
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "A signature checks that a .eyespie file is unchanged and matches the signing key. It cannot identify a person or keep the contents private.",
+                            "The signature checks the signed game data against the creator key in the file. It cannot identify the sender or keep the game private.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
