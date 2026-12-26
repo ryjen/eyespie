@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,7 +32,7 @@ jobs:
           cache: true
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6
-      - name: Test and assemble offline core
+      - name: Test, verify visual references and assemble offline core
         run: mise run ci
 
       - name: Preserve failed Android verification diagnostics
@@ -47,6 +48,32 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Upload visual diff diagnostics
+        id: visual_diagnostics
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: wayfinder-roborazzi-diff-${{ github.run_id }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            eyespie/build/reports/roborazzi/
+            eyespie/build/outputs/roborazzi/
+            eyespie/build/test-results/roborazzi/
+
       - name: Clean task-local Gradle outputs after evidence handling
-        if: ${{ always() && (success() || steps.diagnostics.outcome == 'success') }}
+        if: ${{ always() && (success() || (steps.diagnostics.outcome == 'success' && steps.visual_diagnostics.outcome == 'success')) }}
         run: ./gradlew clean --no-daemon --stacktrace
+
+  visual-references:
+    name: wayfinder-roborazzi
+    needs: android
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require successful combined Android and visual qualification
+        env:
+          ANDROID_RESULT: ${{ needs.android.result }}
+        run: test "$ANDROID_RESULT" = success

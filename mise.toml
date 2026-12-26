@@ -34,12 +34,12 @@ description = "Verify Micrantha Lens palette, launch surfaces, and platform icon
 run = "python3 scripts/validate_brand_assets.py"
 
 [tasks.ci]
-description = "Run release-evidence verification plus the Android offline-core gate"
+description = "Run release-evidence, Android offline-core and deterministic visual verification"
 run = """
 python3 scripts/validate_brand_assets.py
 python3 scripts/release_candidate_identity.py verify
 python3 -m unittest discover -s scripts/tests -p 'test_*.py'
-./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
+./gradlew :app:verifyRoborazziDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
 APKANALYZER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name apkanalyzer -perm -u+x -print 2>/dev/null | sort -V | tail -n 1)"
 test -n "$APKANALYZER" || { echo "apkanalyzer was not found under ANDROID_HOME/cmdline-tools" >&2; exit 1; }
 APK_COUNT="$(find eyespie/build/outputs/apk/debug -maxdepth 1 -type f -name '*.apk' -print | wc -l | tr -d ' ')"
