@@ -30,10 +30,20 @@ class CleanCIContract(unittest.TestCase):
                               "steps.diagnostics.outcome == 'success'")
 
     def test_visual_references(self):
-        self.verify_finalizer("wayfinder-visual-references.yml",
-                              "name: Verify deterministic Wayfinder references",
+        self.verify_finalizer("main.yml", "run: mise run ci",
                               "name: Upload visual diff diagnostics",
-                              "steps.diagnostics.outcome == 'success'")
+                              "steps.visual_diagnostics.outcome == 'success'")
+        workflow = (ROOT / "main.yml").read_text()
+        self.assertIn("steps.diagnostics.outcome == 'success' && steps.visual_diagnostics.outcome == 'success'", workflow)
+        gate = workflow.split("  visual-references:", 1)[1]
+        self.assertIn("name: wayfinder-roborazzi", gate)
+        self.assertIn("needs: android", gate)
+        self.assertIn("if: ${{ always() }}", gate)
+        self.assertIn("ANDROID_RESULT: ${{ needs.android.result }}", gate)
+        self.assertIn('run: test "$ANDROID_RESULT" = success', gate)
+        tasks = (ROOT.parents[1] / "mise.toml").read_text()
+        self.assertIn("./gradlew :app:verifyRoborazziDebug :app:assembleDebug :app:assembleDebugAndroidTest", tasks)
+        self.assertFalse((ROOT / "wayfinder-visual-references.yml").exists())
 
     def test_signed_distribution_scope(self):
         s = (ROOT / "internal-distribution.yml").read_text()
