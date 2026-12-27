@@ -1,7 +1,5 @@
-import com.android.build.api.dsl.ApplicationExtension
 import org.cyclonedx.model.Component
 import org.gradle.api.tasks.Exec
-import org.gradle.kotlin.dsl.configure
 
 plugins {
     alias(libs.plugins.jetbrainsCompose) apply false
@@ -71,9 +69,5 @@ project(":app") {
         dependsOn(rootProject.tasks.named("verifyFeatureBoundaries"))
     }
 
-    plugins.withId("com.android.application") {
-        extensions.configure<ApplicationExtension> {
-            assetPacks += setOf(":model-pack")
-        }
-    }
+    // Core bundles must not attach the optional semantic model pack (see #24).
 }
