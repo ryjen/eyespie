@@ -120,6 +120,24 @@ def validate_inventory(entries: set[str], manifest_xml: str) -> None:
         )
 
 
+def validate_core_inventory(entries: set[str]) -> None:
+    if "base/manifest/AndroidManifest.xml" not in entries:
+        raise ValidationError("base module manifest is absent from the App Bundle")
+
+    unexpected = sorted(
+        entry
+        for entry in entries
+        if entry.startswith(f"{MODEL_PACK_MODULE}/")
+        or "/assets/model/" in entry
+        or entry.endswith("/model/manifest.json")
+        or entry.lower().endswith(".task")
+    )
+    if unexpected:
+        raise ValidationError(
+            "optional semantic-model payload in core bundle: " + ", ".join(unexpected)
+        )
+
+
 def human_bytes(value: int) -> str:
     units = ("B", "KiB", "MiB", "GiB")
     number = float(value)
@@ -130,7 +148,9 @@ def human_bytes(value: int) -> str:
     raise AssertionError("unreachable")
 
 
-def render_report(aab: Path, sizes: dict[str, ModuleSize]) -> str:
+def render_report(
+    aab: Path, sizes: dict[str, ModuleSize], *, core_only: bool = False
+) -> str:
     rows = []
     for module in sorted(sizes):
         size = sizes[module]
@@ -144,9 +164,18 @@ def render_report(aab: Path, sizes: dict[str, ModuleSize]) -> str:
             "",
             f"- Bundle: `{html.escape(aab.name)}`",
             f"- Total archive size: {human_bytes(aab.stat().st_size)}",
-            f"- Required modules: `{BASE_MODULE}`, `{MODEL_PACK_MODULE}`",
-            f"- Required model manifest: `{MODEL_MANIFEST}`",
-            "- Delivery mode: `model_pack` is structurally configured as `dist:on-demand`",
+            *(
+                [
+                    "- Required base module manifest: `base/manifest/AndroidManifest.xml`",
+                    "- Optional semantic model pack and payload: absent from archive inventory",
+                ]
+                if core_only
+                else [
+                    f"- Required modules: `{BASE_MODULE}`, `{MODEL_PACK_MODULE}`",
+                    f"- Required model manifest: `{MODEL_MANIFEST}`",
+                    "- Delivery mode: `model_pack` is structurally configured as `dist:on-demand`",
+                ]
+            ),
             "",
             "| Module | Files | Compressed | Uncompressed |",
             "|---|---:|---:|---:|",
@@ -156,27 +185,32 @@ def render_report(aab: Path, sizes: dict[str, ModuleSize]) -> str:
     )
 
 
-def validate_bundle(aab: Path, manifest_path: Path, report_path: Path) -> None:
+def validate_bundle(aab: Path, manifest_path: Path | None, report_path: Path) -> None:
     if not aab.is_file():
         raise ValidationError(f"App Bundle does not exist: {aab}")
-    if not manifest_path.is_file():
+    if manifest_path is not None and not manifest_path.is_file():
         raise ValidationError(f"decoded model_pack manifest does not exist: {manifest_path}")
-
-    manifest_xml = manifest_path.read_text(encoding="utf-8")
     with zipfile.ZipFile(aab) as archive:
         entries = {entry.filename for entry in archive.infolist() if not entry.is_dir()}
         _, sizes = inventory(archive)
-    validate_inventory(entries, manifest_xml)
+    if manifest_path is None:
+        validate_core_inventory(entries)
+    else:
+        validate_inventory(entries, manifest_path.read_text(encoding="utf-8"))
 
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(render_report(aab, sizes), encoding="utf-8")
+    report_path.write_text(
+        render_report(aab, sizes, core_only=manifest_path is None), encoding="utf-8"
+    )
     print(report_path.read_text(encoding="utf-8"), end="")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--aab", required=True, type=Path)
-    parser.add_argument("--model-pack-manifest", required=True, type=Path)
+    topology = parser.add_mutually_exclusive_group(required=True)
+    topology.add_argument("--model-pack-manifest", type=Path)
+    topology.add_argument("--core-only", action="store_true")
     parser.add_argument("--report", required=True, type=Path)
     args = parser.parse_args()
 
