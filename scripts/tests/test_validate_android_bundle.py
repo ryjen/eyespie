@@ -5,7 +5,12 @@ import unittest
 import zipfile
 from pathlib import Path
 
-from scripts.validate_android_bundle import ValidationError, validate_bundle, validate_inventory
+from scripts.validate_android_bundle import (
+    ValidationError,
+    validate_bundle,
+    validate_core_inventory,
+    validate_inventory,
+)
 
 DIST = "http://schemas.android.com/apk/distribution"
 
@@ -86,7 +91,45 @@ class InventoryValidationTest(unittest.TestCase):
             validate_inventory(VALID_ENTRIES, feature_module)
 
 
+class CoreInventoryValidationTest(unittest.TestCase):
+    def test_core_embedder_is_permitted(self) -> None:
+        validate_core_inventory({
+            "base/manifest/AndroidManifest.xml",
+            "base/assets/mobilenet_v3.tflite",
+            "BundleConfig.pb",
+        })
+
+    def test_rejects_missing_base_manifest(self) -> None:
+        with self.assertRaisesRegex(ValidationError, "base module manifest is absent"):
+            validate_core_inventory({"base/dex/classes.dex"})
+
+    def test_rejects_optional_model_payloads(self) -> None:
+        for entry in (
+            "model_pack/manifest/AndroidManifest.xml",
+            "base/assets/model/manifest.json",
+            "base/assets/gemma.TASK",
+            "other/assets/model/gemma.gguf",
+        ):
+            with self.subTest(entry=entry):
+                with self.assertRaisesRegex(ValidationError, "optional semantic-model payload"):
+                    validate_core_inventory({"base/manifest/AndroidManifest.xml", entry})
+
+
 class BundleValidationTest(unittest.TestCase):
+    def test_writes_core_inventory_report(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            aab = root / "core.aab"
+            report = root / "report.md"
+            with zipfile.ZipFile(aab, "w") as archive:
+                archive.writestr("base/manifest/AndroidManifest.xml", b"base")
+                archive.writestr("base/assets/embedder.tflite", b"core")
+            validate_bundle(aab, None, report)
+            content = report.read_text(encoding="utf-8")
+            self.assertIn("absent from archive inventory", content)
+            self.assertNotIn("dist:on-demand", content)
+
+
     def test_writes_stable_size_report(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
