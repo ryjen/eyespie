@@ -1,6 +1,6 @@
 # Android model artifact staging
 
-The MediaPipe model is intentionally excluded from Git. A valid `.task` bundle must be staged before producing an internal Play build.
+The MediaPipe model is intentionally excluded from Git. The optional semantic model pack is not attached to ordinary Android bundles. Production model delivery remains gated by #24, #90, #132 and #134. This retained staging workflow is for explicitly approved model experiments only.
 
 ## Candidate
 
@@ -26,7 +26,7 @@ The command:
 
 The `.task` file remains ignored by Git. Commit only the generated manifest and descriptor changes.
 
-## Verify before a Play build
+## Verify an explicitly staged experimental artifact
 
 ```bash
 ./gradlew :model-pack:verifyModelArtifact
@@ -39,7 +39,18 @@ This task fails when:
 - the actual byte size differs;
 - the SHA-256 differs.
 
-Run it before generating and uploading the Android App Bundle to the internal Play track.
+This checks only the experimental artifact identity, not bundle topology or redistribution rights. Do not attach or distribute this pack before the post-alpha delivery and provenance gates are satisfied.
+
+## Validate an ordinary core bundle
+
+For a separately authorized unsigned successor bundle, inspect the actual archive without extracting it:
+
+```bash
+python3 scripts/validate_android_bundle.py --aab /path/to/core.aab \
+  --core-only --report /path/to/bundle-report.md
+```
+
+This rejects the optional `model_pack` and semantic `.task`/model-manifest payloads; it permits the existing core image embedder. It does not verify signing, full application integrity, provenance or runtime behavior. The existing on-demand mode remains available for future #24 work.
 
 ## Source-only CI
 
