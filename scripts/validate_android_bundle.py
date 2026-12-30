@@ -4,12 +4,23 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
+import os
+import shutil
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from typing import BinaryIO
+
+# Support direct script execution and package imports by tests.
+if __package__:
+    from .stage_image_embedder_model import DEFAULT_MANIFEST, ModelArtifactError, load_manifest, verify_file
+else:
+    from stage_image_embedder_model import DEFAULT_MANIFEST, ModelArtifactError, load_manifest, verify_file
 
 BASE_MODULE = "base"
 MODEL_PACK_MODULE = "model_pack"
@@ -138,6 +149,40 @@ def validate_core_inventory(entries: set[str]) -> None:
         )
 
 
+def verify_packaged_embedder(archive: zipfile.ZipFile) -> str:
+    manifest = load_manifest()
+    entry = f"{BASE_MODULE}/assets/{manifest.file_name}"
+    matches = [info for info in archive.infolist() if PurePosixPath(info.filename).name == manifest.file_name]
+    if len(matches) != 1 or matches[0].filename != entry:
+        raise ValidationError(f"expected exactly one packaged image embedder at {entry}, found {len(matches)} matching filename entries")
+    info = matches[0]
+    if info.file_size != manifest.byte_size:
+        raise ValidationError(
+            f"packaged image embedder byte-size mismatch: expected {manifest.byte_size}, got {info.file_size}"
+        )
+    # Copy only this fixed, size-bounded entry to reuse the existing verifier.
+    with tempfile.TemporaryDirectory() as directory:
+        model_path = Path(directory) / manifest.file_name
+        with archive.open(info) as source, model_path.open("wb") as destination:
+            shutil.copyfileobj(source, destination, length=1024 * 1024)
+        verify_file(model_path, manifest)
+    return manifest.sha256
+
+
+def archive_identity(stream: BinaryIO) -> tuple[int, str]:
+    stream.seek(0)
+    digest = hashlib.sha256()
+    size = 0
+    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+        size += len(chunk)
+        digest.update(chunk)
+    return size, digest.hexdigest()
+
+
+def file_identity(stat: os.stat_result) -> tuple[int, int, int, int, int]:
+    return (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
 def human_bytes(value: int) -> str:
     units = ("B", "KiB", "MiB", "GiB")
     number = float(value)
@@ -149,7 +194,12 @@ def human_bytes(value: int) -> str:
 
 
 def render_report(
-    aab: Path, sizes: dict[str, ModuleSize], *, core_only: bool = False
+    aab: Path,
+    sizes: dict[str, ModuleSize],
+    archive_size: int,
+    archive_sha256: str,
+    *,
+    embedder_sha256: str | None = None,
 ) -> str:
     rows = []
     for module in sorted(sizes):
@@ -163,13 +213,15 @@ def render_report(
             "# Android App Bundle topology",
             "",
             f"- Bundle: `{html.escape(aab.name)}`",
-            f"- Total archive size: {human_bytes(aab.stat().st_size)}",
+            f"- Total archive size: {human_bytes(archive_size)} ({archive_size} bytes)",
+            f"- Bundle SHA-256: `{archive_sha256}`",
             *(
                 [
                     "- Required base module manifest: `base/manifest/AndroidManifest.xml`",
-                    "- Optional semantic model pack and payload: absent from archive inventory",
+                    "- Known optional model pack, model paths and .task entries: absent from archive inventory",
+                    f"- Required image embedder verified against pinned manifest: `{embedder_sha256}`",
                 ]
-                if core_only
+                if embedder_sha256 is not None
                 else [
                     f"- Required modules: `{BASE_MODULE}`, `{MODEL_PACK_MODULE}`",
                     f"- Required model manifest: `{MODEL_MANIFEST}`",
@@ -186,23 +238,52 @@ def render_report(
 
 
 def validate_bundle(aab: Path, manifest_path: Path | None, report_path: Path) -> None:
+    # An explicit report destination is replaceable, never an input file.
+    inputs = [aab, DEFAULT_MANIFEST]
+    if manifest_path is not None:
+        inputs.append(manifest_path)
+    if report_path.is_symlink() or any(report_path.resolve() == path.resolve() for path in inputs):
+        raise ValidationError("report destination must be distinct from validation inputs and not a symlink")
+    report_path.unlink(missing_ok=True)
+
     if not aab.is_file():
         raise ValidationError(f"App Bundle does not exist: {aab}")
     if manifest_path is not None and not manifest_path.is_file():
         raise ValidationError(f"decoded model_pack manifest does not exist: {manifest_path}")
-    with zipfile.ZipFile(aab) as archive:
-        entries = {entry.filename for entry in archive.infolist() if not entry.is_dir()}
-        _, sizes = inventory(archive)
-    if manifest_path is None:
-        validate_core_inventory(entries)
-    else:
-        validate_inventory(entries, manifest_path.read_text(encoding="utf-8"))
+    embedder_sha256 = None
+    with aab.open("rb") as stream:
+        initial = file_identity(os.fstat(stream.fileno()))
+        with zipfile.ZipFile(stream) as archive:
+            entries = {entry.filename for entry in archive.infolist() if not entry.is_dir()}
+            _, sizes = inventory(archive)
+            if manifest_path is None:
+                validate_core_inventory(entries)
+                embedder_sha256 = verify_packaged_embedder(archive)
+            else:
+                validate_inventory(entries, manifest_path.read_text(encoding="utf-8"))
+        archive_size, archive_sha256 = archive_identity(stream)
+        if (
+            file_identity(os.fstat(stream.fileno())) != initial
+            or file_identity(aab.stat()) != initial
+            or archive_size != initial[2]
+        ):
+            raise ValidationError("App Bundle changed during validation")
 
+    report = render_report(aab, sizes, archive_size, archive_sha256, embedder_sha256=embedder_sha256)
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(
-        render_report(aab, sizes, core_only=manifest_path is None), encoding="utf-8"
-    )
-    print(report_path.read_text(encoding="utf-8"), end="")
+    # Publish a complete report only after all checks pass.
+    temporary_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=report_path.parent, delete=False
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            temporary.write(report)
+        temporary_path.replace(report_path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+    print(report, end="")
 
 
 def main() -> int:
@@ -216,7 +297,7 @@ def main() -> int:
 
     try:
         validate_bundle(args.aab, args.model_pack_manifest, args.report)
-    except (ValidationError, zipfile.BadZipFile, OSError) as error:
+    except (ValidationError, ModelArtifactError, zipfile.BadZipFile, OSError) as error:
         print(f"Android bundle validation failed: {error}", file=sys.stderr)
         return 1
     return 0
