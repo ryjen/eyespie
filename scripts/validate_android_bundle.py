@@ -132,6 +132,12 @@ def validate_inventory(entries: set[str], manifest_xml: str) -> None:
 
 
 def validate_core_inventory(entries: set[str]) -> None:
+    # Reject ambiguous ZIP names before checking known model paths. Inventory
+    # and path predicates must agree on the same canonical POSIX entry names.
+    for entry in sorted(entries):
+        path = PurePosixPath(entry)
+        if not path.parts or path.is_absolute() or ".." in path.parts or "\\" in entry or path.as_posix() != entry:
+            raise ValidationError(f"noncanonical App Bundle entry: {entry!r}")
     if "base/manifest/AndroidManifest.xml" not in entries:
         raise ValidationError("base module manifest is absent from the App Bundle")
 

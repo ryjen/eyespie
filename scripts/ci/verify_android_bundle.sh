@@ -31,7 +31,7 @@ else
   exit 2
 fi
 
-python3 scripts/validate_android_bundle.py \
+python3 -B scripts/validate_android_bundle.py \
   --aab "$aab_path" \
   --core-only \
   --report "$report_path"

@@ -112,6 +112,19 @@ class CoreInventoryValidationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValidationError, "base module manifest is absent"):
             validate_core_inventory({"base/dex/classes.dex"})
 
+    def test_rejects_noncanonical_bundle_entries(self) -> None:
+        for entry in (
+            "./model_pack/manifest/AndroidManifest.xml",
+            "base/assets/./model/gemma.gguf",
+            "base/assets//model/gemma.gguf",
+            "base/assets/../model/gemma.gguf",
+            "/model_pack/manifest/AndroidManifest.xml",
+            "model_pack\\manifest\\AndroidManifest.xml",
+        ):
+            with self.subTest(entry=entry):
+                with self.assertRaisesRegex(ValidationError, "noncanonical App Bundle entry"):
+                    validate_core_inventory({"base/manifest/AndroidManifest.xml", entry})
+
     def test_rejects_optional_model_payloads(self) -> None:
         for entry in (
             "model_pack/manifest/AndroidManifest.xml",

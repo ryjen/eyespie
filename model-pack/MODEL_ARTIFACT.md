@@ -18,8 +18,8 @@ applicable model rights, notices and #24 approvals.
 ## Validate an existing ordinary core bundle
 
 For a separately authorized unsigned successor AAB, run the read-only archive
-validator (only the requested report is written; a temporary copy of the core
-embedder is verified and removed):
+validator (the AAB is not modified; the validator writes the report and verifies
+a temporary copy of the core embedder, then removes it):
 
 ```bash
 bash scripts/ci/verify_android_bundle.sh --aab /path/to/core.aab
@@ -28,11 +28,11 @@ bash scripts/ci/verify_android_bundle.sh --aab /path/to/core.aab
 Or invoke the same validator directly:
 
 ```bash
-python3 scripts/validate_android_bundle.py --aab /path/to/core.aab \
+python3 -B scripts/validate_android_bundle.py --aab /path/to/core.aab \
   --core-only --report /path/to/bundle-report.md
 ```
 
-Success requires the base manifest, absence of the known optional `model_pack`
+Success requires canonical archive entry names, the base manifest, absence of the known optional `model_pack`
 module, model-asset paths/manifests and `.task` entries, and exactly one required
 base image embedder with the size and SHA-256 pinned in
 `models/image-embedder.json`. The report identifies the exact AAB digest.
