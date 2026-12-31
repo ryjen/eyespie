@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.micrantha.eyespie.imaging.CameraAvailability
 import com.micrantha.eyespie.imaging.CameraCapture
 import com.micrantha.eyespie.imaging.CapturedImage
+import com.micrantha.eyespie.presentation.theme.EyespieBackButton
 import com.micrantha.eyespie.presentation.theme.EyespieEyebrow
 import com.micrantha.eyespie.presentation.theme.EyespiePanel
 import com.micrantha.eyespie.presentation.theme.EyespieSecondaryAction
@@ -96,7 +97,6 @@ fun CameraLayout(
                     onBack = onBack,
                     backContentDescription = backLabel,
                     backEnabled = !busy,
-                    backChevronOnly = true,
                 )
 
                 content()
@@ -166,9 +166,8 @@ fun CameraLayout(
                                 enabled = !busy,
                                 onClick = openSettings,
                             )
-                            EyespieSecondaryAction(
-                                text = backLabel,
-                                modifier = Modifier.fillMaxWidth(),
+                            EyespieBackButton(
+                                accessibilityLabel = backLabel,
                                 enabled = !busy,
                                 onClick = onBack,
                             )

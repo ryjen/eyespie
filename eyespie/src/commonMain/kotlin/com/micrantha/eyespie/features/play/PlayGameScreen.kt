@@ -43,6 +43,7 @@ import com.micrantha.eyespie.presentation.CameraLayout
 import com.micrantha.eyespie.presentation.cameraUnavailableMessage
 import com.micrantha.eyespie.presentation.localGameFailureMessage
 import com.micrantha.eyespie.presentation.playCameraPermissionMessage
+import com.micrantha.eyespie.presentation.theme.EyespieBackButton
 import com.micrantha.eyespie.presentation.theme.EyespieEyebrow
 import com.micrantha.eyespie.presentation.theme.EyespiePanel
 import com.micrantha.eyespie.presentation.theme.EyespiePrimaryAction
@@ -267,7 +268,6 @@ private fun DiscoveryResult(
         EyespieTopBar(
             onBack = { dispatch(PlayGameIntent.Back) },
             backContentDescription = "Back to game",
-            backChevronOnly = true,
         )
         Text(content.gameName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         EyespiePanel(containerColor = colors.successContainer, contentColor = colors.onSuccessContainer) {
@@ -299,11 +299,19 @@ private fun DiscoveryResult(
                     textAlign = TextAlign.Center,
                 )
             }
-            EyespiePrimaryAction(
-                text = if (complete) "Back to game" else "Next clue",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { dispatch(if (complete) PlayGameIntent.Back else PlayGameIntent.NextClueSelected) },
-            )
+            if (complete) {
+                EyespieBackButton(
+                    onClick = { dispatch(PlayGameIntent.Back) },
+                    accessibilityLabel = "Back to game",
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+            } else {
+                EyespiePrimaryAction(
+                    text = "Next clue",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { dispatch(PlayGameIntent.NextClueSelected) },
+                )
+            }
         }
     }
 }
