@@ -146,12 +146,15 @@ class FeatureScreenTest {
                 )
             }
         }
+        compose.onNodeWithText("Back to field desk").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back to field desk").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Add clue").assertDoesNotExist()
         compose.onNodeWithText("Share game").assertDoesNotExist()
         compose.onNodeWithText("Save game file").assertDoesNotExist()
         compose.onNodeWithText("Play clue 2").performClick()
         compose.onNodeWithText("Bridge").performScrollTo().performClick()
-        assertEquals(listOf(GameDetailIntent.PlaySelected(second.id), GameDetailIntent.PlaySelected(first.id)), intents)
+        compose.onNodeWithContentDescription("Back to field desk").performScrollTo().performClick()
+        assertEquals(listOf(GameDetailIntent.PlaySelected(second.id), GameDetailIntent.PlaySelected(first.id), GameDetailIntent.Back), intents)
     }
 
     @Test
@@ -249,7 +252,8 @@ class FeatureScreenTest {
         compose.onNodeWithText("Optional. You can continue without camera access and enable it later.")
             .performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Next").assertIsDisplayed().assertIsEnabled()
-        compose.onNodeWithText("Back").performClick()
+        compose.onNodeWithText("Back").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed().assertIsEnabled().performClick()
         compose.onNodeWithText("Play locally").assertIsDisplayed()
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Next").performClick()
@@ -257,7 +261,8 @@ class FeatureScreenTest {
         compose.onNodeWithText("Next").performClick()
         compose.onNodeWithText("Follow the clues").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Start playing").assertIsDisplayed().performClick()
-        compose.onNodeWithText("Back").assertIsNotEnabled()
+        compose.onNodeWithText("Back").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").assertIsNotEnabled()
         compose.runOnIdle {
             assertEquals(OnboardingIntent.Done, intents.last())
             state.value = OnboardingReducer.reduce(state.value, OnboardingIntent.CompletionFailed)
@@ -528,9 +533,12 @@ class FeatureScreenTest {
             }
         }
 
+        compose.onNodeWithText("Back to field desk").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back to field desk").assertIsDisplayed().assertIsEnabled()
         compose.onNodeWithText("Show how Eyespie works").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Back to field desk").performScrollTo().performClick()
 
-        assertEquals(listOf(UtilityIntent.OnboardingSelected), intents)
+        assertEquals(listOf(UtilityIntent.OnboardingSelected, UtilityIntent.Back), intents)
     }
 }
 

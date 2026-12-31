@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.micrantha.eyespie.presentation.theme.BrandScene
+import com.micrantha.eyespie.presentation.theme.EyespieBackButton
 import com.micrantha.eyespie.presentation.theme.EyespieEyebrow
 import com.micrantha.eyespie.presentation.theme.EyespieLogo
 import com.micrantha.eyespie.presentation.theme.EyespiePanel
@@ -53,10 +54,10 @@ fun OnboardingScreen(
             if (state.page == OnboardingPage.Local) {
                 EyespieLogo(size = 40.dp)
             } else {
-                TextButton(
+                EyespieBackButton(
                     enabled = !state.completing,
                     onClick = { dispatch(OnboardingIntent.Previous) },
-                ) { Text("Back") }
+                )
             }
             EyespieStatusBadge("${state.page.ordinal + 1} / ${OnboardingPage.entries.size}")
             TextButton(

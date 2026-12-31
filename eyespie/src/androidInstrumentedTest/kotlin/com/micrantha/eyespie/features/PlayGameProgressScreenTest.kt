@@ -110,7 +110,10 @@ class PlayGameProgressScreenTest {
             state.value = search.copy(thingId = next, content = second.copy(matched = true, matchedClueCount = 2))
         }
         compose.onNodeWithText("Case complete").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Back to game").performScrollTo().performClick()
+        compose.onNodeWithText("Back to game").assertDoesNotExist()
+        val backButtons = compose.onAllNodesWithContentDescription("Back to game")
+        assertEquals(2, backButtons.fetchSemanticsNodes().size)
+        backButtons[1].performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(2, stops)
             assertEquals(listOf<PlayGameIntent>(PlayGameIntent.NextClueSelected, PlayGameIntent.Back), intents)

@@ -76,7 +76,7 @@ These wrap Material rather than replacing it. Material remains responsible for i
 
 ### Onboarding
 
-Treat each page as a field briefing: progress badge + Micrantha mark, illustration inside one paper dossier, eyebrow/title/body hierarchy, one dominant continue action, secondary back/skip actions.
+Treat each page as a field briefing: progress badge + Micrantha mark, illustration inside one paper dossier, eyebrow/title/body hierarchy, one dominant continue action, an icon-only back chevron and a separate Skip action.
 
 ### Field desk / Home
 
@@ -110,7 +110,9 @@ Keep the camera preview active while searching, checking a guess and retrying af
 After a match, remove the camera from the screen and release the capture session. Reopening a solved clue goes straight to its result without requesting camera access.
 
 - **Clue found** shows saved progress and offers **Next clue**. Start a new preview when the next unsolved clue opens.
-- **Case complete** shows the final count and offers **Back to game**. Keep the camera off.
+- **Case complete** shows the final count and offers a chevron-only return to the game. Keep the camera off.
+
+All app-owned back/previous navigation uses the same icon-only chevron (mirrored for RTL) with a 48 dp touch target and an accessible destination label; no visible back text. This includes ordinary top bars, onboarding, camera/recovery and completion. Non-navigation actions retain their text.
 
 Use text and a checkmark alongside the success color. Respect the system animation scale for a fresh match, skip the animation for restored progress and keep the next action available immediately.
 
