@@ -82,6 +82,17 @@ def descriptor_source(
 )'''
 
 
+def require_descriptor_source() -> str:
+    """Fail before staging any bytes when the historical runtime seam is absent."""
+    try:
+        module = MODULE_PATH.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SystemExit("Experimental model staging unavailable: Android descriptor source is missing") from exc
+    if len(DESCRIPTOR_PATTERN.findall(module)) != 1:
+        raise SystemExit("Experimental model staging unavailable: expected one Android descriptor")
+    return module
+
+
 def stage(args: argparse.Namespace) -> None:
     source = args.artifact.resolve()
     if not source.is_file():
@@ -93,6 +104,7 @@ def stage(args: argparse.Namespace) -> None:
     if args.minimum_model_abi < 1:
         raise SystemExit("minimum model ABI must be at least 1")
 
+    module = require_descriptor_source()
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     destination = MODEL_DIR / source.name
 
@@ -120,7 +132,6 @@ def stage(args: argparse.Namespace) -> None:
     }
     MANIFEST_PATH.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
-    module = MODULE_PATH.read_text(encoding="utf-8")
     replacement = descriptor_source(
         model_id=args.model_id,
         version=args.version,
@@ -172,8 +183,8 @@ def parse_descriptor(module: str) -> dict[str, object]:
 
 
 def verify(require_artifact: bool) -> None:
+    descriptor = parse_descriptor(require_descriptor_source())
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    descriptor = parse_descriptor(MODULE_PATH.read_text(encoding="utf-8"))
     runtime = manifest.get("runtime", {})
     expected = {
         "modelId": manifest.get("modelId"),

@@ -11,7 +11,7 @@ assetPack {
 
 val verifyModelArtifact by tasks.registering(Exec::class) {
     group = "verification"
-    description = "Verify the staged MediaPipe model against its manifest and Android descriptor."
+    description = "Verify an experimental model only when its historical Android descriptor is available."
     workingDir = rootDir
     commandLine(
         "python3",
@@ -21,10 +21,5 @@ val verifyModelArtifact by tasks.registering(Exec::class) {
     )
 }
 
-gradle.projectsEvaluated {
-    project(":app").tasks.matching {
-        name.startsWith("bundle") && !name.contains("Debug", ignoreCase = true)
-    }.configureEach {
-        dependsOn(verifyModelArtifact)
-    }
-}
+// Historical experiment only: the Android descriptor is absent in the backendless tree.
+// Ordinary :app bundles do not deliver this pack.
